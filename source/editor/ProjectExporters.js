@@ -88,6 +88,7 @@ ProjectExporters.exportWebProjectZip = function(fname)
 	zip.file("logo.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "logo.png"), {base64: true});
 	zip.file("fullscreen.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "fullscreen.png"), {base64: true});
 	zip.file("vr.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "vr.png"), {base64: true});
+	zip.file("ar.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "ar.png"), {base64: true});
 
 	zip.generateAsync({type: "blob"}).then(function(content)
 	{
