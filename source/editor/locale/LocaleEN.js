@@ -484,6 +484,7 @@ var LocaleEN = {
 	saveAs: "Save as",
 	saveTo: "Save to",
 	load: "Load",
+	examples: "Examples",
 	settings: "Settings",
 	publish: "Publish",
 	import: "Import",

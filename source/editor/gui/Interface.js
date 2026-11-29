@@ -103,7 +103,7 @@ class Interface
 			{
 				if (files.length > 0)
 				{
-					Editor.loadProgram(files[0], files[0].name.endsWith(".nsp"));
+					Editor.loadProgram(files[0], FileSystem.getFileExtension(files[0]) === "nsp");
 				}
 			}, ".isp, .nsp");
 		}

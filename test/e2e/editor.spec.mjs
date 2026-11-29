@@ -1,3 +1,5 @@
+import {readFile} from "node:fs/promises";
+import JSZip from "jszip";
 import {test, expect, expectClean} from "./fixtures.mjs";
 
 /**
@@ -100,4 +102,80 @@ test("editor", async ({page}) =>
 			expectClean(page);
 		});
 	}
+});
+
+test("opens bundled examples and imports a local project from the examples folder", async ({page}) =>
+{
+	await page.addInitScript(() =>
+	{
+		window.confirm = () => true;
+		window.loadedProjects = [];
+		window.alert = (message) => window.loadedProjects.push(message);
+	});
+	await page.goto("/");
+	await page.waitForFunction(() => window.Editor?.program);
+
+	const response = page.waitForResponse((item) => new URL(item.url()).pathname === "/files/examples/pong.nsp");
+	await menu(page, "File", "Examples", "pong.nsp");
+	const example = await response;
+	expect(example.ok()).toBe(true);
+	expect(new URL(example.url()).searchParams.get("v")).toBeTruthy();
+	await expect.poll(() => editor(page, () => ({
+		name: window.Editor.program.name,
+		file: window.Editor.openFile,
+		positions: window.Editor.program.getGeometry("301E4FF8-B90B-4B75-B966-B83894F6270C")?.getAttribute("position").count
+	}))).toEqual({name: "pong", file: null, positions: 6});
+
+	const choosing = page.waitForEvent("filechooser");
+	await menu(page, "File", "Load");
+	await (await choosing).setFiles({
+		name: "flappy.NSP",
+		mimeType: "application/octet-stream",
+		buffer: await readFile("docs/examples/flappy.nsp")
+	});
+	await expect.poll(() => editor(page, () => window.Editor.program.getObjectByName("bird")?.name)).toBe("bird");
+	expect(await editor(page, () => window.Editor.openFile)).toBe("flappy.NSP");
+	expect(await editor(page, () => window.loadedProjects)).toEqual(["Project loaded", "Project loaded"]);
+});
+
+test("opens an examples-folder link at editor startup", async ({page}) =>
+{
+	await page.addInitScript(() => {window.alert = () => {};});
+	await page.goto("/?nsp=..//examples/pong.nsp");
+	await expect.poll(() => editor(page, () => window.Editor?.program?.name)).toBe("pong");
+	expect(await editor(page, () => window.Editor.openFile)).toBeNull();
+});
+
+test("publishes an existing example with the current runtime", async ({page, runtime}) =>
+{
+	await page.addInitScript(() =>
+	{
+		window.confirm = () => true;
+		window.alert = () => {};
+		window.prompt = () => "pong.zip";
+	});
+	await page.goto("/");
+	await page.waitForFunction(() => window.Editor?.program);
+	await menu(page, "File", "Examples", "pong.nsp");
+	await expect.poll(() => editor(page, () => window.Editor.program.name)).toBe("pong");
+
+	const download = page.waitForEvent("download");
+	await menu(page, "File", "Publish", "Web");
+	const zip = await JSZip.loadAsync(await readFile(await (await download).path()));
+	const exportedRuntime = await zip.file("nunu.min.js").async("string");
+	const servedRuntime = await page.request.get(runtime);
+	expect(servedRuntime.ok()).toBe(true);
+	expect(exportedRuntime === await servedRuntime.text()).toBe(true);
+});
+
+test("reopens Escher NodeScript data with the standalone loader", async ({page, runtime}) =>
+{
+	await page.goto(`/harness/runtime.html?project=/examples/pong.nsp&runtime=${runtime}`);
+	await page.waitForFunction(() => window.loaded === true);
+	const graphType = await page.evaluate(() =>
+	{
+		const {ObjectLoader, NodeScript} = window.Nunu;
+		return new ObjectLoader().parse(new NodeScript().toJSON()).graph.type;
+	});
+	expect(graphType).toBe("NodeGraph");
 });

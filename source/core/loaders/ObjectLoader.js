@@ -1,4 +1,5 @@
 import {AnimationClip, Bone, BufferAttribute, Color, DefaultLoadingManager, FileLoader, Fog, FogExp2, LOD, Line, LineLoop, LineSegments, Points, Skeleton} from "three";
+import {Object2D} from "escher.js/build/escher.module.js";
 import {AmbientLight} from "../objects/lights/AmbientLight.js";
 import {AudioEmitter} from "../objects/audio/AudioEmitter.js";
 import {CubeCamera} from "../objects/cameras/CubeCamera.js";
@@ -26,6 +27,7 @@ import {RectAreaLight} from "../objects/lights/RectAreaLight.js";
 import {ResourceContainer} from "../resources/ResourceContainer.js";
 import {Scene} from "../objects/Scene.js";
 import {Script} from "../objects/script/Script.js";
+import {NodeScript} from "../objects/script/NodeScript.js";
 import {SkinnedMesh} from "../objects/mesh/SkinnedMesh.js";
 import {Sky} from "../objects/misc/Sky.js";
 import {SpineAnimation} from "../objects/spine/SpineAnimation.js";

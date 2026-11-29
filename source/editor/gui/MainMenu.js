@@ -122,6 +122,21 @@ class MainMenu extends Component
 			Editor.gui.loadProgram();
 		}, Global.FILE_PATH + "icons/misc/load.png").setAltText("CTRL+L");
 
+		if (Global.EXAMPLE_PROJECTS.length > 0)
+		{
+			const examples = fileMenu.addMenu(Locale.examples, Global.FILE_PATH + "icons/misc/folder.png");
+			for (const name of Global.EXAMPLE_PROJECTS)
+			{
+				examples.addOption(name, () =>
+				{
+					if (Editor.confirm(Locale.changesWillBeLost + " " + Locale.loadProject))
+					{
+						Editor.loadExample(name);
+					}
+				});
+			}
+		}
+
 		// Settings
 		fileMenu.addOption(Locale.settings, function()
 		{
