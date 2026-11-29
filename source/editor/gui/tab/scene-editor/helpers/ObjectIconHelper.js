@@ -7,39 +7,55 @@ import {Object3D, Sprite, Texture, SpriteMaterial} from "three";
  * @param {Object3D} object
  * @param {String) icon Icon URL.
  */
-function ObjectIconHelper(object, icon)
+class ObjectIconHelper extends Sprite 
 {
-	Sprite.call(this, ObjectIconHelper.getMaterial(icon));
+	constructor(object, icon) 
+	{
+		super(ObjectIconHelper.getMaterial(icon));
 
-	/**
-	 * Object attached to the helper
-	 *
-	 * @attribute object
-	 * @type {Object3D}
-	 */
-	this.object = object;
+		/**
+		 * Object attached to the helper
+		 *
+		 * @attribute object
+		 * @type {Object3D}
+		 */
+		this.object = object;
 
-	/**
-	 * Size of the helper.
-	 *
-	 * @attribute size
-	 * @type {number}
-	 */
-	this.size = 0.1;
+		/**
+		 * Size of the helper.
+		 *
+		 * @attribute size
+		 * @type {number}
+		 */
+		this.size = 0.1;
 	
-	this.matrixAutoUpdate = false;
+		this.matrixAutoUpdate = false;
+	}
+
+	/**
+	 * Cache of icon helper materials.
+	 *
+	 * @static
+	 * @attribute MATERIALS
+	 * @type {Map}
+	 */
+
+
+	update() 
+	{
+	// Position
+		this.matrix.elements[12] = this.object.matrixWorld.elements[12];
+		this.matrix.elements[13] = this.object.matrixWorld.elements[13];
+		this.matrix.elements[14] = this.object.matrixWorld.elements[14];
+
+		// Scale
+		this.matrix.elements[0] = this.size;
+		this.matrix.elements[5] = this.size / this.material.ratio;
+		this.matrix.elements[10] = this.size;
+
+	}
+
 }
-
-ObjectIconHelper.prototype = Object.create(Sprite.prototype);
-
-/**
- * Cache of icon helper materials.
- *
- * @static
- * @attribute MATERIALS
- * @type {Map}
- */
-ObjectIconHelper.MATERIALS = new Map();
 
 /**
  * Get the sprite material for a icon url.
@@ -81,18 +97,6 @@ ObjectIconHelper.getMaterial = function(icon)
 	return material;
 };
 
-ObjectIconHelper.prototype.update = function()
-{
-	// Position
-	this.matrix.elements[12] = this.object.matrixWorld.elements[12];
-	this.matrix.elements[13] = this.object.matrixWorld.elements[13];
-	this.matrix.elements[14] = this.object.matrixWorld.elements[14];
-
-	// Scale
-	this.matrix.elements[0] = this.size;
-	this.matrix.elements[5] = this.size / this.material.ratio;
-	this.matrix.elements[10] = this.size;
-
-};
+ObjectIconHelper.MATERIALS = new Map();
 
 export {ObjectIconHelper};

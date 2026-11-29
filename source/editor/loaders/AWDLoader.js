@@ -44,22 +44,25 @@ var AWDLoader = (function()
 {
 	var littleEndian = true;
 
-	function Block()
+	class Block
 	{
-		this.id = 0;
-		this.data = null;
-		this.namespace = 0;
-		this.flags = 0;
+		constructor()
+		{
+			this.id = 0;
+			this.data = null;
+			this.namespace = 0;
+			this.flags = 0;
+		}
 	}
 
-	function AWDProperties()
-	{}
-	AWDProperties.prototype = {
-		set: function(key, value)
+	class AWDProperties
+	{
+		set(key, value)
 		{
 			this[key] = value;
-		},
-		get: function(key, fallback)
+		}
+
+		get(key, fallback)
 		{
 			if (this.hasOwnProperty(key))
 			{
@@ -70,29 +73,31 @@ var AWDLoader = (function()
 				return fallback;
 			}
 		}
-	};
-	var AWDLoader = function(manager)
+	}
+	class AWDLoader extends Loader
 	{
-		Loader.call(this, manager);
-		this.trunk = new Object3D();
-		this.materialFactory = undefined;
-		this._url = '';
-		this._baseDir = '';
-		this.data = undefined;
-		this._ptr = 0;
-		this._version = [];
-		this._streaming = false;
-		this._optimizedForAccuracy = false;
-		this._compression = 0;
-		this._bodylen = 0xFFFFFFFF;
-		this._blocks = [new Block()];
-		this._accuracyMatrix = false;
-		this._accuracyGeo = false;
-		this._accuracyProps = false;
-	};
-	AWDLoader.prototype = Object.assign(Object.create(Loader.prototype),
+		constructor(manager)
 		{
-			constructor: AWDLoader,
+			super(manager);
+			this.trunk = new Object3D();
+			this.materialFactory = undefined;
+			this._url = '';
+			this._baseDir = '';
+			this.data = undefined;
+			this._ptr = 0;
+			this._version = [];
+			this._streaming = false;
+			this._optimizedForAccuracy = false;
+			this._compression = 0;
+			this._bodylen = 0xFFFFFFFF;
+			this._blocks = [new Block()];
+			this._accuracyMatrix = false;
+			this._accuracyGeo = false;
+			this._accuracyProps = false;
+		}
+	}
+	Object.assign(AWDLoader.prototype,
+		{
 			load: function(url, onLoad, onProgress, onError)
 			{
 				var scope = this;
@@ -211,7 +216,7 @@ var AWDLoader = (function()
 					parId = this.readU32(),
 					mtx = this.parseMatrix4();
 				ctr.name = this.readUTF();
-				ctr.applyMatrix(mtx);
+				ctr.applyMatrix4(mtx);
 				parent = this._blocks[parId].data || this.trunk;
 				parent.add(ctr);
 				this.parseProperties(
@@ -266,7 +271,7 @@ var AWDLoader = (function()
 					mesh = new Mesh(geometries[0]);
 					meshes.push(mesh);
 				}
-				mesh.applyMatrix(mtx);
+				mesh.applyMatrix4(mtx);
 				mesh.name = name;
 				parent = this.getBlock(parId) || this.trunk;
 				parent.add(mesh);
@@ -560,7 +565,7 @@ var AWDLoader = (function()
 						// VERTICES
 							buffer = new Float32Array(strLen / 12 * 3);
 							attrib = new BufferAttribute(buffer, 3);
-							geom.addAttribute('position', attrib);
+							geom.setAttribute('position', attrib);
 							idx = 0;
 							while (this._ptr < strEnd)
 							{
@@ -590,7 +595,7 @@ var AWDLoader = (function()
 						// UVS
 							buffer = new Float32Array(strLen / 8 * 2);
 							attrib = new BufferAttribute(buffer, 2);
-							geom.addAttribute('uv', attrib);
+							geom.setAttribute('uv', attrib);
 							idx = 0;
 							while (this._ptr < strEnd)
 							{
@@ -604,7 +609,7 @@ var AWDLoader = (function()
 						// NORMALS
 							buffer = new Float32Array(strLen / 12 * 3);
 							attrib = new BufferAttribute(buffer, 3);
-							geom.addAttribute('normal', attrib);
+							geom.setAttribute('normal', attrib);
 							idx = 0;
 							while (this._ptr < strEnd)
 							{

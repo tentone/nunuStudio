@@ -5,31 +5,33 @@ import {ObjectInspector} from "../ObjectInspector.js";
 import {Editor} from "../../../../../Editor.js";
 import {ColorChooser} from "../../../../../components/input/ColorChooser.js";
 
-function AmbientLightInspector(parent, object)
+class AmbientLightInspector extends ObjectInspector 
 {
-	ObjectInspector.call(this, parent, object);
-
-	var self = this;
-
-	// Color
-	this.form.addText(Locale.color);
-	this.color = new ColorChooser(this.form);
-	this.color.size.set(80, 18);
-	this.color.setOnChange(function()
+	constructor(parent, object) 
 	{
-		Editor.addAction(new ChangeAction(self.object, "color", new Color(self.color.getValueHex())));
-	});
-	this.form.add(this.color);
-	this.form.nextRow();
-}
+		super(parent, object);
 
-AmbientLightInspector.prototype = Object.create(ObjectInspector.prototype);
+		var self = this;
 
-AmbientLightInspector.prototype.updateInspector = function()
-{
-	ObjectInspector.prototype.updateInspector.call(this);
+		// Color
+		this.form.addText(Locale.color);
+		this.color = new ColorChooser(this.form);
+		this.color.size.set(80, 18);
+		this.color.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.object, "color", new Color(self.color.getValueHex())));
+		});
+		this.form.add(this.color);
+		this.form.nextRow();
+	}
+
+	updateInspector() 
+	{
+		super.updateInspector();
 	
-	this.color.setValue(this.object.color.r, this.object.color.g, this.object.color.b);
-};
+		this.color.setValue(this.object.color.r, this.object.color.g, this.object.color.b);
+	}
+
+}
 
 export {AmbientLightInspector};

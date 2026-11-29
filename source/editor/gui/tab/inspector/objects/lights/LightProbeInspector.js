@@ -4,34 +4,35 @@ import {ObjectInspector} from "../ObjectInspector.js";
 import {Editor} from "../../../../../Editor.js";
 import {Slider} from "../../../../../components/input/Slider.js";
 
-
-function LightProbeInspector(parent, object)
+class LightProbeInspector extends ObjectInspector 
 {
-	ObjectInspector.call(this, parent, object);
-
-	var self = this;
-
-	// Intensity
-	this.form.addText(Locale.intensity);
-	this.intensity = new Slider(this.form);
-	this.intensity.size.set(160, 18);
-	this.intensity.setStep(0.1);
-	this.intensity.setRange(0, 10);
-	this.intensity.setOnChange(function()
+	constructor(parent, object) 
 	{
-		Editor.addAction(new ChangeAction(self.object, "intensity", self.intensity.getValue()));
-	});
-	this.form.add(this.intensity);
-	this.form.nextRow();	
+		super(parent, object);
+
+		var self = this;
+
+		// Intensity
+		this.form.addText(Locale.intensity);
+		this.intensity = new Slider(this.form);
+		this.intensity.size.set(160, 18);
+		this.intensity.setStep(0.1);
+		this.intensity.setRange(0, 10);
+		this.intensity.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.object, "intensity", self.intensity.getValue()));
+		});
+		this.form.add(this.intensity);
+		this.form.nextRow();	
+	}
+
+	updateInspector() 
+	{
+		super.updateInspector();
+
+		this.intensity.setValue(this.object.intensity);
+	}
+
 }
-
-LightProbeInspector.prototype = Object.create(ObjectInspector.prototype);
-
-LightProbeInspector.prototype.updateInspector = function()
-{
-	ObjectInspector.prototype.updateInspector.call(this);
-
-	this.intensity.setValue(this.object.intensity);
-};
 
 export {LightProbeInspector};

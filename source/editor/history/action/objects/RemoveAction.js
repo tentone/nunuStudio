@@ -11,47 +11,51 @@ import {AddAction} from "./AddAction.js";
  * @param {Object3D} object
  * @param {Object3D} parent Optional.
  */
-function RemoveAction(object, parent)
+class RemoveAction extends Action 
 {
-	Action.call(this);
-	
-	this.object = object;
-
-	this.parent = parent !== undefined ? parent : object.parent;
-	this.index = -1;
-}
-
-RemoveAction.prototype.apply = function()
-{
-	if (this.object instanceof Camera)
+	constructor(object, parent) 
 	{
-		var scene = this.object.getScene();
-		if (scene !== null)
+		super();
+	
+		this.object = object;
+
+		this.parent = parent !== undefined ? parent : object.parent;
+		this.index = -1;
+	}
+
+	apply() 
+	{
+		if (this.object instanceof Camera)
 		{
-			scene.removeCamera(this.object);
+			var scene = this.object.getScene();
+			if (scene !== null)
+			{
+				scene.removeCamera(this.object);
+			}
 		}
-	}
 	
-	this.index = this.parent.children.indexOf(this.object);
-	this.parent.remove(this.object);
+		this.index = this.parent.children.indexOf(this.object);
+		this.parent.remove(this.object);
 
-	RemoveAction.updateGUI(this.object, this.parent);
-};
-
-RemoveAction.prototype.revert = function()
-{
-	if (this.index === -1)
-	{
-		this.parent.add(this.object);
-	}
-	else
-	{
-		this.parent.children.splice(this.index, 0, this.object);
-		this.object.parent = this.parent;
+		RemoveAction.updateGUI(this.object, this.parent);
 	}
 
-	AddAction.updateGUI(this.object, this.parent, this.index);
-};
+	revert() 
+	{
+		if (this.index === -1)
+		{
+			this.parent.add(this.object);
+		}
+		else
+		{
+			this.parent.children.splice(this.index, 0, this.object);
+			this.object.parent = this.parent;
+		}
+
+		AddAction.updateGUI(this.object, this.parent, this.index);
+	}
+
+}
 
 RemoveAction.updateGUI = function(object, parent)
 {

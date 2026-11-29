@@ -12,60 +12,48 @@ import {FileSystem} from "../core/FileSystem.js";
  * @constructor
  * @class Settings
  */
-function Settings()
+class Settings 
 {
-	this.loadDefault();
-}
+	constructor() 
+	{
+		this.loadDefault();
+	}
 
-/**
- * Path to the configuration file if running ouside of the browser.
- *
- * @static
- * @attribute CONFIG_FILE
- * @type {string}
- */
-Settings.CONFIG_FILE = "config.json";
+	/**
+	 * Path to the configuration file if running ouside of the browser.
+	 *
+	 * @static
+	 * @attribute CONFIG_FILE
+	 * @type {string}
+	 */
 
-/**
- * Angle in radians, stores the radian symbol as used in the UnitConverter.
- *
- * @static
- * @attribute RADIAN
- * @type {string}
- */
-Settings.RADIAN = "r";
+	/**
+	 * Angle in radians, stores the radian symbol as used in the UnitConverter.
+	 *
+	 * @static
+	 * @attribute RADIAN
+	 * @type {string}
+	 */
 
-/**
- * Angle in degrees, stores the degree symbol as used in the UnitConverter.
- *
- * @static
- * @attribute RADIAN
- * @type {string}
- */
-Settings.DEGREE = "d";
+	/**
+	 * Angle in degrees, stores the degree symbol as used in the UnitConverter.
+	 *
+	 * @static
+	 * @attribute RADIAN
+	 * @type {string}
+	 */
 
-// Distance
-Settings.METER = "m";
+	// Distance
 
-// Navigation
-Settings.FIRST_PERSON = 10;
-Settings.ORBIT = 11;
-Settings.PLANAR_LEFT = 12;
-Settings.PLANAR_RIGHT = 13;
-Settings.PLANAR_FRONT = 14;
-Settings.PLANAR_BACK = 15;
-Settings.PLANAR_TOP = 16;
-Settings.PLANAR_BOTTOM = 17;
+	// Navigation
 
-// Update channel
-Settings.STABLE = 30;
-Settings.BETA = 31;
+	// Update channel
 
-// Load default settings
-Settings.prototype.loadDefault = function()
-{
+	// Load default settings
+	loadDefault() 
+	{
 	// General
-	this.general =
+		this.general =
 	{		
 		autoUpdate: false,
 		theme: "dark",
@@ -78,8 +66,8 @@ Settings.prototype.loadDefault = function()
 		ignorePixelRatio: false
 	};
 
-	// Units
-	this.units =
+		// Units
+		this.units =
 	{
 		/**
 		 * The units to use for angle in the editor, for most object the base units are radians. Use the UnitConvert to ensure the correct format.
@@ -94,8 +82,8 @@ Settings.prototype.loadDefault = function()
 		distance: Settings.METER
 	};
 
-	// Editor
-	this.editor =
+		// Editor
+		this.editor =
 	{
 		snap: false,
 		snapAngle: 0.1,
@@ -122,12 +110,12 @@ Settings.prototype.loadDefault = function()
 		cameraRotationCubeSize: 120
 	};
 
-	// Render
-	this.render = new RendererConfiguration();
-	this.render.followProject = true;
+		// Render
+		this.render = new RendererConfiguration();
+		this.render.followProject = true;
 
-	// Code
-	this.code =
+		// Code
+		this.code =
 	{
 		theme: "monokai",
 		keymap: "sublime",
@@ -146,8 +134,8 @@ Settings.prototype.loadDefault = function()
 		matchBrackets: true
 	};
 
-	// JSLint
-	this.jslint =
+		// JSLint
+		this.jslint =
 	{
 		// Error
 		maxerr: 50, // {int} Maximum error before stopping
@@ -220,74 +208,91 @@ Settings.prototype.loadDefault = function()
 		wsh: false, // Windows Scripting Host
 		yui: false // Yahoo User Interface
 	};
-};
+	}
 
-/**
- * Store settings in the local storage.
- *
- * @method store
- */
-Settings.prototype.store = function()
-{
-	var data = JSON.stringify(
-		{
-			general: this.general,
-			editor: this.editor,
-			units: this.units,
-			render: this.render,
-			code: this.code,
-			jslint: this.jslint
-		}, null, "\t");
+	/**
+	 * Store settings in the local storage.
+	 *
+	 * @method store
+	 */
+	store() 
+	{
+		var data = JSON.stringify(
+			{
+				general: this.general,
+				editor: this.editor,
+				units: this.units,
+				render: this.render,
+				code: this.code,
+				jslint: this.jslint
+			}, null, "\t");
 
-	// Make json file human readable
-	data.replace(/[\n\t]+([\d\.e\-\[\]]+)/g, "$1");
+		// Make json file human readable
+		data.replace(/[\n\t]+([\d\.e\-\[\]]+)/g, "$1");
 	
-	// Store file
-	if (Nunu.runningOnDesktop())
-	{
-		FileSystem.writeFile(Settings.CONFIG_FILE, data);
-	}
-	// Cookie
-	else
-	{
-		LocalStorage.set("config", data);
-	}
-};
-
-/**
- * Load settings from the local storage.
- *
- * @method load
- */
-Settings.prototype.load = function()
-{
-	try
-	{
+		// Store file
 		if (Nunu.runningOnDesktop())
 		{
-			var data = JSON.parse(FileSystem.readFile(Settings.CONFIG_FILE));
+			FileSystem.writeFile(Settings.CONFIG_FILE, data);
 		}
+		// Cookie
 		else
 		{
-			var data = LocalStorage.get("config");
-		}
-
-		for (var i in data)
-		{
-			if (this[i] === undefined)
-			{
-				this[i] = {};
-			}
-
-			for (var j in data[i])
-			{
-				this[i][j] = data[i][j];
-			}
+			LocalStorage.set("config", data);
 		}
 	}
-	catch (e)
+
+	/**
+	 * Load settings from the local storage.
+	 *
+	 * @method load
+	 */
+	load() 
 	{
-		console.warn("nunuStudio: Failed to load configuration file");
+		try
+		{
+			if (Nunu.runningOnDesktop())
+			{
+				var data = JSON.parse(FileSystem.readFile(Settings.CONFIG_FILE));
+			}
+			else
+			{
+				var data = LocalStorage.get("config");
+			}
+
+			for (var i in data)
+			{
+				if (this[i] === undefined)
+				{
+					this[i] = {};
+				}
+
+				for (var j in data[i])
+				{
+					this[i][j] = data[i][j];
+				}
+			}
+		}
+		catch (e)
+		{
+			console.warn("nunuStudio: Failed to load configuration file");
+		}
 	}
-};
+
+}
+
+Settings.CONFIG_FILE = "config.json";
+Settings.RADIAN = "r";
+Settings.DEGREE = "d";
+Settings.METER = "m";
+Settings.FIRST_PERSON = 10;
+Settings.ORBIT = 11;
+Settings.PLANAR_LEFT = 12;
+Settings.PLANAR_RIGHT = 13;
+Settings.PLANAR_FRONT = 14;
+Settings.PLANAR_BACK = 15;
+Settings.PLANAR_TOP = 16;
+Settings.PLANAR_BOTTOM = 17;
+Settings.STABLE = 30;
+Settings.BETA = 31;
 export {Settings};

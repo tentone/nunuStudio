@@ -4,33 +4,35 @@ import {Editor} from "../../../../../Editor.js";
 import {NumberBox} from "../../../../../components/input/NumberBox.js";
 import {MeshInspector} from "./MeshInspector.js";
 
-function InstancedMeshInspector(parent, object)
+class InstancedMeshInspector extends MeshInspector 
 {
-	MeshInspector.call(this, parent, object);
-
-	var self = this;
-	
-	this.form.addText(Locale.count);
-	this.count = new NumberBox(this.form);
-	this.count.size.set(0, 18);
-	this.count.setRange(0, 1000);
-	this.count.setStep(1);
-	this.count.setOnChange(function()
+	constructor(parent, object) 
 	{
-		Editor.addAction(new ChangeAction(self.object, "count", self.count.getValue()));
-	});
-	this.form.add(this.count);
-	this.form.nextRow();
+		super(parent, object);
+
+		var self = this;
+	
+		this.form.addText(Locale.count);
+		this.count = new NumberBox(this.form);
+		this.count.size.set(0, 18);
+		this.count.setRange(0, 1000);
+		this.count.setStep(1);
+		this.count.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.object, "count", self.count.getValue()));
+		});
+		this.form.add(this.count);
+		this.form.nextRow();
+
+	}
+
+	updateInspector() 
+	{
+		super.updateInspector();
+
+		this.count.setValue(this.object.count);
+	}
 
 }
-
-InstancedMeshInspector.prototype = Object.create(MeshInspector.prototype);
-
-InstancedMeshInspector.prototype.updateInspector = function()
-{
-	MeshInspector.prototype.updateInspector.call(this);
-
-	this.count.setValue(this.object.count);
-};
 
 export {InstancedMeshInspector};

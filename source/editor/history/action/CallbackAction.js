@@ -9,24 +9,28 @@ import {Action} from "./Action.js";
  * @param {Action} action Base action.
  * @param {Function} callback Callback function.
  */
-function CallbackAction(action, callback)
+class CallbackAction extends Action 
 {
-	Action.call(this);
+	constructor(action, callback) 
+	{
+		super();
 
-	this.action = action;
-	this.callback = callback;
+		this.action = action;
+		this.callback = callback;
+	}
+
+	apply() 
+	{
+		this.action.apply();
+		this.callback();
+	}
+
+	revert() 
+	{
+		this.action.revert();
+		this.callback();
+	}
+
 }
-
-CallbackAction.prototype.apply = function()
-{
-	this.action.apply();
-	this.callback();
-};
-
-CallbackAction.prototype.revert = function()
-{
-	this.action.revert();
-	this.callback();
-};
 
 export {CallbackAction};

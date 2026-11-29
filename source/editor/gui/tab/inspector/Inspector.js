@@ -12,58 +12,60 @@ import {Component} from "../../../components/Component.js";
  * @param {Component} parent
  * @param {Object} object Object to be edited by this inspector panel.
  */
-function Inspector(parent, object)
+class Inspector extends Component 
 {
-	Component.call(this, parent, "div");
+	constructor(parent, object) 
+	{
+		super(parent, "div");
 
-	this.element.style.overflow = "auto";
-	this.preventDragEvents();
+		this.element.style.overflow = "auto";
+		this.preventDragEvents();
 
-	/**
-	 * Object attached to this panel.
-	 * 
-	 * @property object
-	 * @type {Object3D}
-	 */ 
-	this.object = null;
-	this.attach(object);
+		/**
+		 * Object attached to this panel.
+		 * 
+		 * @property object
+		 * @type {Object3D}
+		 */ 
+		this.object = null;
+		this.attach(object);
 
-	/**
-	 * Inspector form.
+		/**
+		 * Inspector form.
+		 *
+		 * @property form
+		 * @type {TableForm}
+		 */
+		this.form = new TableForm(this);
+		this.form.setAutoSize(false);
+	}
+
+	/** 
+	 * Attach object to panel.
 	 *
-	 * @property form
-	 * @type {TableForm}
+	 * @method attach
+	 * @param {Object3D} object
 	 */
-	this.form = new TableForm(this);
-	this.form.setAutoSize(false);
+	attach(object) 
+	{
+		this.object = object;
+	}
+
+	/**
+	 * Update panel information to match the attached object.
+	 *
+	 * @method updateInspector
+	 */
+	updateInspector() {}
+
+	updateSize() 
+	{
+		super.updateSize();
+
+		this.form.size.copy(this.size);
+		this.form.updateInterface();
+	}
+
 }
-
-Inspector.prototype = Object.create(Component.prototype);
-
-/** 
- * Attach object to panel.
- *
- * @method attach
- * @param {Object3D} object
- */
-Inspector.prototype.attach = function(object)
-{
-	this.object = object;
-};
-
-/**
- * Update panel information to match the attached object.
- *
- * @method updateInspector
- */
-Inspector.prototype.updateInspector = function() {};
-
-Inspector.prototype.updateSize = function()
-{
-	Component.prototype.updateSize.call(this);
-
-	this.form.size.copy(this.size);
-	this.form.updateInterface();
-};
 
 export {Inspector};

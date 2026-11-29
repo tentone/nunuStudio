@@ -7,25 +7,27 @@ import {Component} from "./Component.js";
  * @extends {Component}
  * @param {Component} parent Parent element.
  */
-function ImageContainer(parent)
+class ImageContainer extends Component 
 {
-	Component.call(this, parent, "img");
+	constructor(parent) 
+	{
+		super(parent, "img");
 
-	this.element.style.borderStyle = "none";
-	this.element.style.objectFit = "contain"; // contain | cover | fill
+		this.element.style.borderStyle = "none";
+		this.element.style.objectFit = "contain"; // contain | cover | fill
+	}
+
+	/**
+	 * Set image from URL or source content.
+	 * 
+	 * @method setImage
+	 * @param {string} source Image URL.
+	 */
+	setImage(source) 
+	{
+		this.element.src = source;
+	}
+
 }
-
-ImageContainer.prototype = Object.create(Component.prototype);
-
-/**
- * Set image from URL or source content.
- * 
- * @method setImage
- * @param {string} source Image URL.
- */
-ImageContainer.prototype.setImage = function(source)
-{
-	this.element.src = source;
-};
 
 export {ImageContainer};

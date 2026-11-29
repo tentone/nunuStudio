@@ -14,38 +14,42 @@ import {RemoveAction} from "./RemoveAction.js";
  * @param {Object3D} parent Parent to add the object.
  * @param {number} index Index to add the object to.
  */
-function AddAction(object, parent, index)
+class AddAction extends Action 
 {
-	Action.call(this);
+	constructor(object, parent, index) 
+	{
+		super();
 	
-	this.object = object;
-	this.index = index !== undefined ? index : -1;
+		this.object = object;
+		this.index = index !== undefined ? index : -1;
 
-	this.parent = parent;
+		this.parent = parent;
+	}
+
+	apply() 
+	{
+		if (this.index !== -1)
+		{
+			this.parent.children.splice(this.index, 0, this.object);
+			this.object.parent = this.parent;
+		}
+		else
+		{
+			this.parent.add(this.object);
+			this.index = this.parent.children.indexOf(this.object);
+		}
+
+		AddAction.updateGUI(this.object, this.parent, this.index);
+	}
+
+	revert() 
+	{
+		this.parent.remove(this.object);
+
+		RemoveAction.updateGUI(this.object, this.parent);
+	}
+
 }
-
-AddAction.prototype.apply = function()
-{
-	if (this.index !== -1)
-	{
-		this.parent.children.splice(this.index, 0, this.object);
-		this.object.parent = this.parent;
-	}
-	else
-	{
-		this.parent.add(this.object);
-		this.index = this.parent.children.indexOf(this.object);
-	}
-
-	AddAction.updateGUI(this.object, this.parent, this.index);
-};
-
-AddAction.prototype.revert = function()
-{
-	this.parent.remove(this.object);
-
-	RemoveAction.updateGUI(this.object, this.parent);
-};
 
 AddAction.updateGUI = function(object, parent, index)
 {

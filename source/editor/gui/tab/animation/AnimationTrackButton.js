@@ -14,178 +14,179 @@ import {Component} from "../../../components/Component.js";
  * @class AnimationTrackButton
  * @extends {Component}
  */
-function AnimationTrackButton(parent, editor, animation, track, trackTimeline)
+class AnimationTrackButton extends Component 
 {
-	Component.call(this, parent, "div");
-
-	this.element.style.position = "relative";
-	this.element.style.backgroundColor = "var(--bar-color)";
-	this.element.style.width = "100%";
-	this.element.style.height = "30px";
-
-	this.editor = editor;
-	this.animation = animation;
-	this.track = track;
-	this.trackTimeline = trackTimeline;
-
-	var self = this;
-
-	this.element.onmouseenter = function()
+	constructor(parent, editor, animation, track, trackTimeline) 
 	{
-		this.style.backgroundColor = "var(--button-over-color)";
-	};
+		super(parent, "div");
 
-	this.element.onmouseleave = function()
-	{
-		this.style.backgroundColor = "var(--bar-color)";
-	};
+		this.element.style.position = "relative";
+		this.element.style.backgroundColor = "var(--bar-color)";
+		this.element.style.width = "100%";
+		this.element.style.height = "30px";
 
-	this.element.oncontextmenu = function(event)
-	{
-		var track = self.track;
-		var animation = self.animation;
+		this.editor = editor;
+		this.animation = animation;
+		this.track = track;
+		this.trackTimeline = trackTimeline;
 
-		var context = new ContextMenu(DocumentBody);
-		context.size.set(150, 20);
-		context.position.set(event.clientX, event.clientY);
-		
-		context.addOption("Add Keyframe", function()
+		var self = this;
+
+		this.element.onmouseenter = function()
 		{
-			self.editor.addKeyFrame(track, self.editor.object);
+			this.style.backgroundColor = "var(--button-over-color)";
+		};
+
+		this.element.onmouseleave = function()
+		{
+			this.style.backgroundColor = "var(--bar-color)";
+		};
+
+		this.element.oncontextmenu = function(event)
+		{
+			var track = self.track;
+			var animation = self.animation;
+
+			var context = new ContextMenu(DocumentBody);
+			context.size.set(150, 20);
+			context.position.set(event.clientX, event.clientY);
+		
+			context.addOption("Add Keyframe", function()
+			{
+				self.editor.addKeyFrame(track, self.editor.object);
+				self.editor.createAnimationMixer(true);
+				self.trackTimeline.updateKeyframes();
+			});
+
+			context.addOption(Locale.delete, function()
+			{
+				if (!Editor.confirm("Delete track?"))
+				{
+					return;
+				}
+
+				var index = animation.tracks.indexOf(track);
+				if (index !== -1)
+				{
+					animation.tracks.splice(index, 1);
+				}
+				else
+				{
+					Editor.alert("Unable to delete track");
+				}
+
+				self.editor.createTimeline();
+				self.editor.createAnimationMixer();
+			});
+
+			context.addOption("Optimize", function()
+			{
+				track.optimize();
+
+				Editor.alert("Track optimized");
+
+				self.trackTimeline.updateKeyframes();
+				self.editor.createAnimationMixer();
+			});
+
+			context.addOption("Shift", function()
+			{
+				var time = Number.parseFloat(Editor.prompt("Time to shift track"));
+
+				if (isNaN(time))
+				{
+					Editor.alert("Invalid time value");
+					return;
+				}
+
+				track.shift(time);
+
+				self.trackTimeline.updateKeyframes();
+				self.editor.createAnimationMixer();
+			});
+		
+			context.addOption("Trim", function()
+			{
+				var start = Number.parseFloat(Editor.prompt("Start time"));
+				var end = Number.parseFloat(Editor.prompt("End time"));
+
+				if (isNaN(start) || isNaN(end))
+				{
+					Editor.alert("Invalid time value");
+					return;
+				}
+
+				track.trim(start, time);
+
+				self.trackTimeline.updateKeyframes();
+				self.editor.createAnimationMixer();
+			});
+
+			context.updateInterface();
+		};
+
+		this.name = document.createElement("div");
+		this.name.style.position = "absolute";
+		this.name.style.textOverflow = "ellipsis";
+		this.name.style.whiteSpace = "nowrap";
+		this.name.style.overflow = "hidden";
+		this.name.style.top = "25%";
+		this.name.style.width = "100%";
+		this.name.style.pointerEvents = "none";
+		this.element.appendChild(this.name);
+
+		var keyframe = document.createElement("img");
+		keyframe.style.position = "absolute";
+		keyframe.style.right = "4px";
+		keyframe.style.top = "7px";
+		keyframe.style.width = "12px";
+		keyframe.style.height = "12px";
+		keyframe.style.cursor = "pointer";
+		keyframe.src = Global.FILE_PATH + "icons/misc/add.png";
+		keyframe.onclick = function()
+		{
+			self.editor.addKeyFrame(self.track, self.editor.object);
 			self.editor.createAnimationMixer(true);
 			self.trackTimeline.updateKeyframes();
-		});
+		};
+		this.element.appendChild(keyframe);
 
-		context.addOption(Locale.delete, function()
+		this.interpolation = new DropdownList(this);
+		this.interpolation.size.set(30, 18);
+		this.interpolation.position.set(22, 5);
+		this.interpolation.updatePosition(Component.TOP_RIGHT);
+		this.interpolation.updateSize();
+		this.interpolation.addValue(Locale.linear, InterpolateLinear);
+		this.interpolation.addValue(Locale.smooth, InterpolateSmooth);
+		this.interpolation.addValue("Discrete", InterpolateDiscrete);
+		this.interpolation.setOnChange(function()
 		{
-			if (!Editor.confirm("Delete track?"))
-			{
-				return;
-			}
-
-			var index = animation.tracks.indexOf(track);
-			if (index !== -1)
-			{
-				animation.tracks.splice(index, 1);
-			}
-			else
-			{
-				Editor.alert("Unable to delete track");
-			}
-
-			self.editor.createTimeline();
+			self.track.setInterpolation(self.interpolation.getValue());
 			self.editor.createAnimationMixer();
 		});
 
-		context.addOption("Optimize", function()
+		this.color = new ColorChooser(this);
+		this.color.size.set(20, 18);
+		this.color.position.set(57, 5);
+		this.color.updatePosition(Component.TOP_RIGHT);
+		this.color.updateSize();
+		this.color.setOnChange(function()
 		{
-			track.optimize();
-
-			Editor.alert("Track optimized");
-
+			self.track.color = self.color.getValueString();
 			self.trackTimeline.updateKeyframes();
-			self.editor.createAnimationMixer();
 		});
 
-		context.addOption("Shift", function()
-		{
-			var time = Number.parseFloat(Editor.prompt("Time to shift track"));
+		this.updateTrack();
+	}
 
-			if (isNaN(time))
-			{
-				Editor.alert("Invalid time value");
-				return;
-			}
-
-			track.shift(time);
-
-			self.trackTimeline.updateKeyframes();
-			self.editor.createAnimationMixer();
-		});
-		
-		context.addOption("Trim", function()
-		{
-			var start = Number.parseFloat(Editor.prompt("Start time"));
-			var end = Number.parseFloat(Editor.prompt("End time"));
-
-			if (isNaN(start) || isNaN(end))
-			{
-				Editor.alert("Invalid time value");
-				return;
-			}
-
-			track.trim(start, time);
-
-			self.trackTimeline.updateKeyframes();
-			self.editor.createAnimationMixer();
-		});
-
-		context.updateInterface();
-	};
-
-	this.name = document.createElement("div");
-	this.name.style.position = "absolute";
-	this.name.style.textOverflow = "ellipsis";
-	this.name.style.whiteSpace = "nowrap";
-	this.name.style.overflow = "hidden";
-	this.name.style.top = "25%";
-	this.name.style.width = "100%";
-	this.name.style.pointerEvents = "none";
-	this.element.appendChild(this.name);
-
-	var keyframe = document.createElement("img");
-	keyframe.style.position = "absolute";
-	keyframe.style.right = "4px";
-	keyframe.style.top = "7px";
-	keyframe.style.width = "12px";
-	keyframe.style.height = "12px";
-	keyframe.style.cursor = "pointer";
-	keyframe.src = Global.FILE_PATH + "icons/misc/add.png";
-	keyframe.onclick = function()
+	updateTrack() 
 	{
-		self.editor.addKeyFrame(self.track, self.editor.object);
-		self.editor.createAnimationMixer(true);
-		self.trackTimeline.updateKeyframes();
-	};
-	this.element.appendChild(keyframe);
+		this.name.appendChild(document.createTextNode(this.track.name));
+		this.color.setValueString(this.track.color);
+		this.interpolation.setValue(this.track.getInterpolation());
+	}
 
-	this.interpolation = new DropdownList(this);
-	this.interpolation.size.set(30, 18);
-	this.interpolation.position.set(22, 5);
-	this.interpolation.updatePosition(Component.TOP_RIGHT);
-	this.interpolation.updateSize();
-	this.interpolation.addValue(Locale.linear, InterpolateLinear);
-	this.interpolation.addValue(Locale.smooth, InterpolateSmooth);
-	this.interpolation.addValue("Discrete", InterpolateDiscrete);
-	this.interpolation.setOnChange(function()
-	{
-		self.track.setInterpolation(self.interpolation.getValue());
-		self.editor.createAnimationMixer();
-	});
+	updateInterface() {}
 
-	this.color = new ColorChooser(this);
-	this.color.size.set(20, 18);
-	this.color.position.set(57, 5);
-	this.color.updatePosition(Component.TOP_RIGHT);
-	this.color.updateSize();
-	this.color.setOnChange(function()
-	{
-		self.track.color = self.color.getValueString();
-		self.trackTimeline.updateKeyframes();
-	});
-
-	this.updateTrack();
 }
-
-AnimationTrackButton.prototype = Object.create(Component.prototype);
-
-AnimationTrackButton.prototype.updateTrack = function()
-{
-	this.name.appendChild(document.createTextNode(this.track.name));
-	this.color.setValueString(this.track.color);
-	this.interpolation.setValue(this.track.getInterpolation());
-};
-
-AnimationTrackButton.prototype.updateInterface = function()
-{};
 export {AnimationTrackButton};
