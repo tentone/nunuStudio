@@ -47,7 +47,7 @@ DOMUtils.isVisible = function(element)
 		left += element.offsetLeft;
 	}
 
-	return value = top >= window.scrollY && left >= window.scrollX && top + height <= window.scrollY + window.innerHeight && left + width <= window.scrollX + window.innerWidth;
+	return top >= window.scrollY && left >= window.scrollX && top + height <= window.scrollY + window.innerHeight && left + width <= window.scrollX + window.innerWidth;
 };
 
 /**

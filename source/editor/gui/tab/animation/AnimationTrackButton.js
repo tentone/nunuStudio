@@ -116,7 +116,7 @@ class AnimationTrackButton extends Component
 					return;
 				}
 
-				track.trim(start, time);
+				track.trim(start, end);
 
 				self.trackTimeline.updateKeyframes();
 				self.editor.createAnimationMixer();

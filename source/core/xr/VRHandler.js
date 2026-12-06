@@ -90,7 +90,7 @@ VRHandler.enterVR = function(renderer, onSuccess)
 	}
 	else if (VRHandler.webVRAvailable)
 	{
-		VRHandler.getWebVRDisplay().then(function(display)
+		VRHandler.getWebVRDisplay().then(function(displays)
 		{
 			if (displays.length > 0)
 			{

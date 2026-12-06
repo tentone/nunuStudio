@@ -340,7 +340,7 @@ new Function(text.data).call(this);\
 						var js = document.createElement("script");
 						js.type = "text/javascript";
 						js.async = true;
-						js.src = url;
+						js.src = urls[i];
 						js.onload = function()
 						{
 							libsLoaded++;

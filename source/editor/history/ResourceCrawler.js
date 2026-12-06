@@ -186,9 +186,10 @@ ResourceCrawler.removeResource = function(manager, resource, category)
  */
 ResourceCrawler.getResourceByName = function(manager, name)
 {
-	for (var category in manager)
+	for (var l = 0; l < ResourceContainer.libraries.length; l++)
 	{
-		for (var resources in category)
+		var resources = manager[ResourceContainer.libraries[l]];
+		for (var i in resources)
 		{
 			if (resources[i].name === name)
 			{

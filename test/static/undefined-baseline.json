@@ -1,12 +1,3 @@
 [
-	"source/core/objects/script/Script.js: url",
-	"source/core/renderer/css/CSS3DRenderer.js: matrix",
-	"source/core/resources/ResourceManager.js: material",
-	"source/core/texture/CanvasTexture.js: height",
-	"source/core/texture/CanvasTexture.js: width",
-	"source/core/xr/VRHandler.js: displays",
-	"source/editor/gui/tab/about/AboutTab.js: process",
-	"source/editor/gui/tab/animation/AnimationTrackButton.js: time",
-	"source/editor/history/ResourceCrawler.js: i",
-	"source/editor/utils/DOMUtils.js: value"
+	"source/editor/gui/tab/about/AboutTab.js: process"
 ]
