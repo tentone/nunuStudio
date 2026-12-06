@@ -129,8 +129,8 @@ VRHandler.exitVR = function(renderer)
 {
 	if (VRHandler.webXRAvailable && VRHandler.webXRSession !== null)
 	{
+		// Ending the session also resets the renderer XR state
 		renderer.xr.enabled = false;
-		renderer.xr.setSession(null);
 
 		VRHandler.webXRSession.end();
 		VRHandler.webXRSession = null;
