@@ -68,6 +68,8 @@
 		"tern": "0.24.3",
 		"three": "0.187.0",
 		"three-bmfont-text": "3.0.1",
+		"three-bvh-csg": "0.0.19",
+		"three-mesh-bvh": "0.10.0",
 		"three-to-cannon": "5.0.2",
 		"troika-three-text": "0.44.0"
 	},
