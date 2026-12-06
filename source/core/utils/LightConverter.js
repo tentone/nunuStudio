@@ -72,7 +72,7 @@ LightConverter.toPhysical = function(object)
 
 	object.traverse(function(light)
 	{
-		if ((light !== object && light.locked === true) || !LightConverter.isScaled(light))
+		if (light !== object && light.locked === true || !LightConverter.isScaled(light))
 		{
 			return;
 		}
@@ -206,7 +206,7 @@ LightConverter.toLegacy = function(object)
 
 	object.traverse(function(light)
 	{
-		if ((light !== object && light.locked === true) || !LightConverter.isScaled(light))
+		if (light !== object && light.locked === true || !LightConverter.isScaled(light))
 		{
 			return;
 		}
@@ -262,6 +262,7 @@ LightConverter.convertProgram = function(program)
 var attenuation = "float getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {";
 if (ShaderChunk.lights_pars_begin.indexOf(attenuation) !== -1 && ShaderChunk.lights_pars_begin.indexOf("nunuStudio legacy falloff") === -1)
 {
+	// eslint-disable-next-line camelcase
 	ShaderChunk.lights_pars_begin = ShaderChunk.lights_pars_begin.replace(attenuation, attenuation + `
 
 	// nunuStudio legacy falloff, see LightConverter
@@ -281,6 +282,7 @@ else if (ShaderChunk.lights_pars_begin.indexOf("nunuStudio legacy falloff") === 
 var irradiance = "iblIrradiance += getIBLIrradiance( geometryNormal );";
 if (ShaderChunk.lights_fragment_maps.indexOf(irradiance) !== -1 && ShaderChunk.lights_fragment_maps.indexOf(LightConverter.LEGACY_ENVMAP) === -1)
 {
+	// eslint-disable-next-line camelcase
 	ShaderChunk.lights_fragment_maps = ShaderChunk.lights_fragment_maps.replace(irradiance, "#ifndef " + LightConverter.LEGACY_ENVMAP + "\n\t\t\t" + irradiance + "\n\t\t\t#endif");
 }
 else if (ShaderChunk.lights_fragment_maps.indexOf(LightConverter.LEGACY_ENVMAP) === -1)

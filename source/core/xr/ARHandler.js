@@ -115,8 +115,8 @@ ARHandler.exitAR = function(renderer)
 {
 	if (ARHandler.webXRAvailable && ARHandler.webXRSession !== null)
 	{
+		// Ending the session also resets the renderer XR state
 		renderer.xr.enabled = false;
-		renderer.xr.setSession(null);
 
 		ARHandler.webXRSession.end();
 		ARHandler.webXRSession = null;

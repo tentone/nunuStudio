@@ -20,7 +20,7 @@ class BokehPass extends Pass
 		this.type = "Bokeh";
 
 		// Render targets
-		this.renderTargetColor = new WebGLRenderTarget(0, 0, Pass.RGBLinear);
+		this.renderTargetColor = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
 		this.renderTargetDepth = this.renderTargetColor.clone();
 
 		// Depth material

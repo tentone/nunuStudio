@@ -1,5 +1,4 @@
 import {LinearFilter, CubeReflectionMapping, WebGLRenderer, Object3D, Mesh, SkinnedMesh, AnimationClip, MeshBasicMaterial, MeshPhongMaterial, ShapeGeometry, Matrix4, SRGBColorSpace} from "three";
-import {BasisTextureLoader} from "../lib/three/BasisTextureLoader.js";
 import {AMFLoader} from "three/examples/jsm/loaders/AMFLoader";
 import {DDSLoader} from "three/examples/jsm/loaders/DDSLoader";
 import {PVRLoader} from "three/examples/jsm/loaders/PVRLoader";
@@ -15,14 +14,16 @@ import {DRACOLoader} from "three/examples/jsm/loaders/DRACOLoader";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader";
 import {PLYLoader} from "three/examples/jsm/loaders/PLYLoader";
 import {VTKLoader} from "three/examples/jsm/loaders/VTKLoader";
-import {PRWMLoader} from "../lib/three/PRWMLoader.js";
 import {VRMLLoader} from "three/examples/jsm/loaders/VRMLLoader";
 import {FBXLoader} from "three/examples/jsm/loaders/FBXLoader";
 import {STLLoader} from "three/examples/jsm/loaders/STLLoader";
 import {PCDLoader} from "three/examples/jsm/loaders/PCDLoader";
 import {SVGLoader} from "three/examples/jsm/loaders/SVGLoader";
 import {VOXLoader} from "three/examples/jsm/loaders/VOXLoader";
+import {PRWMLoader} from "../lib/three/PRWMLoader.js";
+import {BasisTextureLoader} from "../lib/three/BasisTextureLoader.js";
 import {InstancedMesh} from "../core/objects/mesh/InstancedMesh.js";
+import {LegacyGeometryLoader} from "../core/loaders/LegacyGeometryLoader.js";
 import {FileSystem} from "../core/FileSystem.js";
 import {Nunu} from "../core/Nunu.js";
 import {Group} from "../core/objects/misc/Group.js";
@@ -134,8 +135,13 @@ Loaders.loadTexture = function(file, onLoad)
 		}
 		else if (extension === "tga")
 		{
-			var loader = new TGALoader();
-			var jpeg = loader.parse(reader.result).toDataURL("image/jpeg", 1.0);
+			// The loader returns the RGBA pixels, draw them to get the image data URL
+			var data = new TGALoader().parse(reader.result);
+			var canvas = document.createElement("canvas");
+			canvas.width = data.width;
+			canvas.height = data.height;
+			canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(data.data.buffer), data.width, data.height), 0, 0);
+			var jpeg = canvas.toDataURL("image/jpeg", 1.0);
 
 			var image = new Image(jpeg, "jpeg");
 			Editor.addAction(new AddResourceAction(image, Editor.program, "images"));
@@ -439,11 +445,9 @@ Loaders.loadModel = function(file, parent)
 				try
 				{
 					var loader = new ThreeMFLoader();
-					loader.parse(reader.result, function(obj)
-					{
-						Editor.addObject(obj, parent);
-						modal.destroy();
-					});
+					var obj = loader.parse(reader.result);
+					Editor.addObject(obj, parent);
+					modal.destroy();
 				}
 				catch (e)
 				{
@@ -675,7 +679,7 @@ Loaders.loadModel = function(file, parent)
 					loader.setDecoderConfig({type: "wasm"});
 					loader.decodeDracoFile(reader.result, function(geometry)
 					{
-						loader.releaseDecoderModule();
+						loader.dispose();
 
 						if (geometry.isBufferGeometry === true)
 						{
@@ -917,7 +921,7 @@ Loaders.loadModel = function(file, parent)
 				try
 				{
 					var loader = new SVGLoader();
-					var paths = loader.parse(reader.result);
+					var paths = loader.parse(reader.result).paths;
 
 					var group = new Group();
 					var position = 0;
@@ -982,8 +986,7 @@ Loaders.loadModel = function(file, parent)
 			{
 				try
 				{
-					var loader = new JSONLoader();
-					var data = loader.parse(JSON.parse(reader.result));
+					var data = new LegacyGeometryLoader().parse(JSON.parse(reader.result));
 					var materials = data.materials;
 					var geometry = data.geometry;
 
@@ -1002,18 +1005,8 @@ Loaders.loadModel = function(file, parent)
 						material = materials;
 					}
 
-					// Mesh
-					var mesh = null;
-					if (geometry.bones.length > 0)
-					{
-						mesh = new SkinnedMesh(geometry, material);
-					}
-					else
-					{
-						mesh = new Mesh(geometry, material);
-					}
-
-					Editor.addObject(mesh, parent);
+					// Legacy bones cannot be bound to a skeleton anymore, the model is imported as a static mesh
+					Editor.addObject(new Mesh(geometry, material), parent);
 					modal.destroy();
 				}
 				catch (e)

@@ -8,15 +8,16 @@ import {AmbientLight as TAmbientLight} from "three";
  * Based on AmbientLight documentation for the object can be found at https:// threejs.org/docs/index.html#Reference/Lights/AmbientLight
  *
  * @param {number} hex Light color in hex RGB
+ * @param {number} intensity Light intensity
  * @class AmbientLight
  * @extends {AmbientLight}
  * @module Lights
  */
 class AmbientLight extends TAmbientLight
 {
-	constructor(hex)
+	constructor(hex, intensity)
 	{
-		super(hex);
+		super(hex, intensity);
 
 		this.name = "ambient";
 

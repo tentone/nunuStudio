@@ -90,7 +90,7 @@ VRHandler.enterVR = function(renderer, onSuccess)
 	}
 	else if (VRHandler.webVRAvailable)
 	{
-		VRHandler.getWebVRDisplay().then(function(display)
+		VRHandler.getWebVRDisplay().then(function(displays)
 		{
 			if (displays.length > 0)
 			{
@@ -129,8 +129,8 @@ VRHandler.exitVR = function(renderer)
 {
 	if (VRHandler.webXRAvailable && VRHandler.webXRSession !== null)
 	{
+		// Ending the session also resets the renderer XR state
 		renderer.xr.enabled = false;
-		renderer.xr.setSession(null);
 
 		VRHandler.webXRSession.end();
 		VRHandler.webXRSession = null;

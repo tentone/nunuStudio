@@ -34,8 +34,28 @@ class TerrainBufferGeometry extends BufferGeometry
 
 		this.image = image;
 
+		// clone() creates an empty geometry and copies the data into it
+		if (image !== undefined)
+		{
+			this.generate();
+		}
+	}
 
-		this.generate();
+	/**
+	 * Copy the geometry data and generator parameters from another geometry, used by clone().
+	 *
+	 * @method copy
+	 * @param {BufferGeometry} source Geometry to copy from.
+	 * @return {BufferGeometry} This geometry.
+	 */
+	copy(source)
+	{
+		super.copy(source);
+
+		this.parameters = Object.assign({}, source.parameters);
+		this.image = source.image;
+
+		return this;
 	}
 
 	generate()

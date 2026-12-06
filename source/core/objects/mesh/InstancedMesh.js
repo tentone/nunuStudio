@@ -1,4 +1,4 @@
-import {InstancedMesh as TInstancedMesh, BufferAttribute, Object3D} from "three";
+import {InstancedMesh as TInstancedMesh, InstancedBufferAttribute} from "three";
 
 /**
  * A instanced mesh is a mesh that can be drawn multiple times at once, it can be used to optimize the draw of large amount of the same geometry material combination.
@@ -38,10 +38,12 @@ class InstancedMesh extends TInstancedMesh
 				get: function() {return count;},
 				set: function(value)
 				{
-					// Resize the instanceMatrix to fit the number of instances
-					if (value > count)
+					// Resize the instanceMatrix to fit the number of instances, keeping the existing instances
+					if (value * 16 > this.instanceMatrix.array.length)
 					{
-						this.instanceMatrix = new BufferAttribute(new Float32Array(value * 16), 16);
+						var instanceMatrix = new InstancedBufferAttribute(new Float32Array(value * 16), 16);
+						instanceMatrix.array.set(this.instanceMatrix.array);
+						this.instanceMatrix = instanceMatrix;
 					}
 
 					count = value;
@@ -61,7 +63,7 @@ class InstancedMesh extends TInstancedMesh
 			this.geometry.dispose();
 		}
 
-		Object3D.prototype.dispose.call(this);
+		super.dispose();
 	}
 
 	toJSON(meta)

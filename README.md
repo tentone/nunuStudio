@@ -15,11 +15,7 @@
 
 - [API Documentation](https://nunustudio.org/docs) with full details about the inner working of every module are available. These can also be generated from the project source code by running `npm run docs`.
 - Basic tutorials are available on the [project page](https://www.nunustudio.org/learn). The basic tutorials explain step-by-step how to use the editor.
-- To build the project first install [Node.js LTS](https://nodejs.org/en/) and NPM:
-  - The building system generates minified builds for the runtime and for the editor
-  - Documentation generation uses [YuiDocs](https://yui.github.io/yuidoc/)
-  - Install dependencies from npm by running `npm install --legacy-peer-deps`
-  - Build  editor, runtime and documentation, run `npm run build`
+- To build the project see the [Build](#build) section below.
 - Webpage of the project is built using [Angular](https://angular.io/) and is hosted on [GitHub Pages](https://pages.github.com/)
 
 
@@ -46,19 +42,15 @@
 - Compatible with [WebXR](https://www.w3.org/TR/webxr/) for Virtual Reality and Augmented Reality
 
 ## Build
-The project uses [Webpack](https://webpack.js.org/) to build and bundle its code base.
-  - The building system generates minified builds for the runtime and for the editor
-  - JavaScript is optimized and minified using [Uglify](https://www.npmjs.com/package/uglify-js)
-  - Documentation generation uses [YuiDocs](https://yui.github.io/yuidoc/)
+The project uses [Webpack](https://webpack.js.org/) to build and bundle its code base, and [YuiDocs](https://yui.github.io/yuidoc/) for the API documentation.
 
-Steps needed to build the project:
-1. To build the project first install [Java](https://www.oracle.com/java/technologies/javase-jdk8-downloads.html), [Node.js](https://nodejs.org/en/) and NPM and ensure that java command is working properly.
-2. Install dependencies from npm by running `npm install`.
-    1. If running on Node >=16 run `npm install --legacy-peer-deps` instead
-3. Install the dependencies for the project webpage running `cd source/page && npm install`
+1. Install [Node.js](https://nodejs.org/en/) 22 (see `.nvmrc`) and NPM.
+2. Install dependencies by running `npm install --legacy-peer-deps`.
+3. Install the dependencies for the project webpage running `cd source/page && npm install`.
 4. Building/running
-    1. Building: to build editor, runtime and documentation, run `npm run build`
-    2. Running: To start the editor locally for development and testing run `npm run start`
+    1. Running: to start the editor locally for development and testing run `npm start`
+    2. Building: `npm run build-runtime` builds the runtime into `dist/`, `npm run build-editor` builds the editor into `docs/editor/`
+    3. Checking: `npm run lint` and `npm test`, see [test/README.md](test/README.md)
 
 ## Embedding Application
 

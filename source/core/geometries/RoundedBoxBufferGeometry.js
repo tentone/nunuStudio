@@ -358,8 +358,24 @@ class RoundedBoxBufferGeometry extends BufferGeometry
 		}
 
 		this.setIndex(new BufferAttribute(new Uint16Array(indices), 1));
-		this.addAttribute("position", positions);
-		this.addAttribute("normal", normals);
+		this.setAttribute("position", positions);
+		this.setAttribute("normal", normals);
+	}
+
+	/**
+	 * Copy the geometry data and generator parameters from another geometry, used by clone().
+	 *
+	 * @method copy
+	 * @param {BufferGeometry} source Geometry to copy from.
+	 * @return {BufferGeometry} This geometry.
+	 */
+	copy(source)
+	{
+		super.copy(source);
+
+		this.parameters = Object.assign({}, source.parameters);
+
+		return this;
 	}
 }
 

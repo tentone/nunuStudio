@@ -177,6 +177,7 @@ class CSS3DRenderer
 				// Remove rotation from the transformation matrix for Sprites
 				if (object.isCSS3DSprite === true)
 				{
+					var matrix = self.matrix;
 					matrix.copy(camera.matrixWorldInverse);
 					matrix.transpose();
 					matrix.copyPosition(object.matrixWorld);

@@ -1,4 +1,4 @@
-import {AnimationClip, Bone, BufferAttribute, Color, DefaultLoadingManager, FileLoader, Fog, FogExp2, LOD, Line, LineLoop, LineSegments, Points, Skeleton} from "three";
+import {AnimationClip, Bone, Color, DefaultLoadingManager, FileLoader, Fog, FogExp2, InstancedBufferAttribute, LOD, Line, LineLoop, LineSegments, Points, Shape, Skeleton} from "three";
 import {Object2D} from "escher.js/build/escher.module.js";
 import {AmbientLight} from "../objects/lights/AmbientLight.js";
 import {AudioEmitter} from "../objects/audio/AudioEmitter.js";
@@ -839,13 +839,15 @@ class ObjectLoader extends ResourceContainer
 				break;
 
 			case "LightProbe":
-				object = new LightProbe();
+				object = new LightProbe(undefined, data.intensity);
 				object.sh.fromArray(data.sh);
 				break;
 
 			case "InstancedMesh":
 				object = new InstancedMesh(this.getGeometry(data.geometry), this.getMaterial(data.material), data.count);
-				object.instanceMatrix = new BufferAttribute(new Float32Array(data.instanceMatrix.array), 16);
+				// Saved as {typedArray: {array}}, projects older than that store the array directly
+				var instanceMatrix = data.instanceMatrix.typedArray !== undefined ? data.instanceMatrix.typedArray.array : data.instanceMatrix.array;
+				object.instanceMatrix = new InstancedBufferAttribute(new Float32Array(instanceMatrix), 16);
 				break;
 
 			case "SkinnedMesh":

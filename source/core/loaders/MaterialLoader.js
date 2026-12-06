@@ -1,4 +1,4 @@
-import {DefaultLoadingManager, MaterialLoader as TMaterialLoader} from "three";
+import {DefaultLoadingManager, FileLoader, MaterialLoader as TMaterialLoader} from "three";
 import {LightConverter} from "../utils/LightConverter.js";
 
 /**

@@ -1,4 +1,4 @@
-import {SpotLight as TSpotLight, Light} from "three";
+import {SpotLight as TSpotLight} from "three";
 
 /**
  * A SpotLight emit light from a point in a specific direction in a cone volume.
@@ -56,15 +56,6 @@ class SpotLight extends TSpotLight
 		this.shadow.map.dispose();
 		this.shadow.map = null;
 		this.shadow.camera.updateProjectionMatrix();
-	}
-
-	toJSON(meta)
-	{
-		var data = Light.prototype.toJSON.call(this, meta);
-
-		data.object.target = this.target.uuid;
-
-		return data;
 	}
 }
 

@@ -1,5 +1,4 @@
 import {StaticPair} from "@as-com/pson";
-import {Component} from "../editor/components/Component.js";
 import {EventManager} from "./utils/EventManager.js";
 import {Program} from "./objects/Program.js";
 import {PerspectiveCamera} from "./objects/cameras/PerspectiveCamera.js";
@@ -15,7 +14,7 @@ import {FileSystem} from "./FileSystem.js";
  * @class App
  * @module Runtime
  * @constructor
- * @param {Component} canvas Canvas to be used by the runtime, if no canvas is provided a new one is created and added to the document.body, to create a new App without canvas a null value can be passed.
+ * @param {HTMLCanvasElement} canvas Canvas to be used by the runtime, if no canvas is provided a new one is created and added to the document.body, to create a new App without canvas a null value can be passed.
  */
 class App
 {
@@ -330,7 +329,7 @@ class App
 	 * Should be set before starting the program.
 	 *
 	 * @method setCanvas
-	 * @param {Component} canvas Canvas
+	 * @param {HTMLCanvasElement} canvas Canvas
 	 */
 	setCanvas(canvas)
 	{
@@ -495,7 +494,7 @@ class App
 	 * Set a element to fullscreen mode, if none is passed the rendering canvas is used.
 	 *
 	 * @method toggleFullscreen
-	 * @param {Component} element DOM element to go fullscreen by default the rendering canvas is used
+	 * @param {Element} element DOM element to go fullscreen by default the rendering canvas is used
 	 */
 	toggleFullscreen(element)
 	{

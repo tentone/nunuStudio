@@ -10,10 +10,7 @@ module.exports = [
 	merge(common[0], {
 		mode: "development",
 		optimization: {minimize: false},
-		devtool: 'inline-source-map',
-		performance: {
-			hints: false,
-		},
+		devtool: "inline-source-map",
 		devServer: {
 			static: common[0].output.path,
 			compress: false,
@@ -28,8 +25,7 @@ module.exports = [
 				"REPOSITORY_BRANCH": JSON.stringify(git.branch()),
 				"REPOSITORY_COMMIT": JSON.stringify(git.commithash()),
 				"DEVELOPMENT": JSON.stringify(true)
-			}),
-			new Webpack.HotModuleReplacementPlugin()
+			})
 		]
 	}),
 	// The editor reads this URL when it packages a web project.

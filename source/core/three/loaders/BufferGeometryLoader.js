@@ -15,7 +15,7 @@ var TYPED_ARRAYS = {
 function readAttributeArray(type, values, itemSize)
 {
 	// Some saved projects contain trailing values that do not make up a full vertex.
-	const length = values.length - (values.length % itemSize);
+	const length = values.length - values.length % itemSize;
 	return new TYPED_ARRAYS[type](length < values.length ? values.slice(0, length) : values);
 }
 
@@ -34,10 +34,10 @@ function restoreInterleavedPositionUV(geometry, attributes, index)
 	const {type, array} = position.typedArray;
 	const uvArray = uv.typedArray.array;
 	const stride = position.itemSize + uv.itemSize;
-	if (array.length % position.itemSize === 0 || array.length % stride !== 0 ||
+	if (array.length % stride !== 0 ||
 		type !== uv.typedArray.type || array.length !== uvArray.length ||
-		array.length / stride !== index.array.reduce((max, value) => Math.max(max, value), -1) + 1 ||
-		!array.every((value, offset) => value === uvArray[offset]))
+		array.length / stride !== index.array.reduce((max, value) => {return Math.max(max, value);}, -1) + 1 ||
+		!array.every((value, offset) => {return value === uvArray[offset];}))
 	{
 		return;
 	}

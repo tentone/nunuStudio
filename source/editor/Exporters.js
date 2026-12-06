@@ -1,9 +1,9 @@
 import {OBJExporter} from "three/examples/jsm/exporters/OBJExporter";
 import {GLTFExporter} from "three/examples/jsm/exporters/GLTFExporter";
 import {DRACOExporter} from "three/examples/jsm/exporters/DRACOExporter";
-import {ColladaExporter} from "../lib/three/ColladaExporter.js";
 import {PLYExporter} from "three/examples/jsm/exporters/PLYExporter";
 import {STLExporter} from "three/examples/jsm/exporters/STLExporter";
+import {ColladaExporter} from "../lib/three/ColladaExporter.js";
 import {FileSystem} from "../core/FileSystem.js";
 import {Locale} from "./locale/LocaleManager.js";
 import {Editor} from "./Editor.js";
@@ -15,6 +15,13 @@ import {Editor} from "./Editor.js";
  * @class Exporters
  */
 function Exporters() {}
+
+// Show the errors of the asynchronous exporters
+function onError(error)
+{
+	Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+	console.error("nunuStudio: Error exporting file", error);
+}
 
 /**
  * Export a object into a wavefront obj file.
@@ -62,7 +69,7 @@ Exporters.exportGLTF = function(object, binary)
 			exporter.parse(object, function(result)
 			{
 				FileSystem.writeFileArrayBuffer(fname, result);
-			}, config);
+			}, onError, config);
 		}, ".glb");
 	}
 	else
@@ -73,7 +80,7 @@ Exporters.exportGLTF = function(object, binary)
 			exporter.parse(object, function(result)
 			{
 				FileSystem.writeFile(fname, JSON.stringify(result, null, "\t"));
-			}, config);
+			}, onError, config);
 		}, ".gltf");
 	}
 };
@@ -92,13 +99,14 @@ Exporters.exportDraco = function(object)
 		throw new Error("Object required a geometry to be exported as DRACO.");
 	}
 
-	var geometry = object.geometry;
 	var exporter = new DRACOExporter();
 
 	FileSystem.chooseFileWrite(function(fname)
 	{
-		var arraybuffer = exporter.parse(geometry);
-		FileSystem.writeFileArrayBuffer(fname, arraybuffer);
+		exporter.parseAsync(object).then(function(arraybuffer)
+		{
+			FileSystem.writeFileArrayBuffer(fname, arraybuffer);
+		}).catch(onError);
 	}, ".drc");
 };
 

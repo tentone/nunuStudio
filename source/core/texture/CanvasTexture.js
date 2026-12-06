@@ -103,7 +103,7 @@ class CanvasTexture extends Texture
 	{
 		if (color === undefined)
 		{
-			this.context.clearRect(0, 0, width, height);
+			this.context.clearRect(0, 0, this.width, this.height);
 		}
 		else
 		{

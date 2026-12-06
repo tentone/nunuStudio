@@ -288,7 +288,7 @@ class ResourceManager extends Object3D
 	 */
 	addTexture(texture)
 	{
-		if (material instanceof Texture)
+		if (texture instanceof Texture)
 		{
  			this.textures[texture.uuid] = texture;
 		}

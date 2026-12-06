@@ -65,7 +65,8 @@ class TwistModifier
 	 */
 	modify(geometry)
 	{
-		var result = geometry.clone();
+		// Plain geometry, so the twisted vertices are serialized instead of the source generator parameters
+		var result = new BufferGeometry().copy(geometry);
 
 		var position = result.attributes.position;
 		if (!position)

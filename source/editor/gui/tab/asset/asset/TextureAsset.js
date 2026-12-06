@@ -119,8 +119,9 @@ class TextureAsset extends Asset
 
 					// Serialize
 					var json = self.asset.toJSON(resources);
-					var images = ObjectLoader.prototype.parseImages.call(this, resources.images);
-					var videos = ObjectLoader.prototype.parseVideos.call(this, resources.videos);
+					var objectLoader = new ObjectLoader();
+					var images = objectLoader.parseImages(resources.images);
+					var videos = objectLoader.parseVideos(resources.videos);
 
 					// Loader
 					var loader = new TextureLoader();

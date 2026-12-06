@@ -42,6 +42,23 @@ THREE.Material.prototype.dispose = function()
 };
 
 /**
+ * Clone the material.
+ *
+ * Also keeps the legacy environment map lighting, subclasses reset their defines when copying (see LightConverter).
+ *
+ * @method clone
+ * @return {Material} Cloned material.
+ */
+THREE.Material.prototype.clone = function()
+{
+	var material = new this.constructor().copy(this);
+
+	LightConverter.setLegacyEnvMap(material, LightConverter.usesLegacyEnvMap(this));
+
+	return material;
+};
+
+/**
  * Serialize material to JSON data.
  *
  * @method toJSON

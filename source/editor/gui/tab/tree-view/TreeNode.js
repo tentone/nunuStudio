@@ -1,4 +1,4 @@
-import {Vector2, Object3D, Mesh, SkinnedMesh, InstancedMesh, Vector3, Quaternion, MathUtils, Material, Camera} from "three";
+import {Vector2, Object3D, Mesh, SkinnedMesh, Vector3, Quaternion, MathUtils, Material, Camera} from "three";
 import {ConvexGeometry} from "three/examples/jsm/geometries/ConvexGeometry";
 import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {Locale} from "../../../locale/LocaleManager.js";
@@ -13,6 +13,7 @@ import {PhysicsObject} from "../../../../core/objects/physics/PhysicsObject.js";
 import {ParticleEmitter} from "../../../../core/objects/particle/ParticleEmitter.js";
 import {Group} from "../../../../core/objects/misc/Group.js";
 import {LightProbe} from "../../../../core/objects/lights/LightProbe.js";
+import {InstancedMesh} from "../../../../core/objects/mesh/InstancedMesh.js";
 import {ObjectLoader} from "../../../../core/loaders/ObjectLoader.js";
 import {ObjectIcons} from "../../../utils/ObjectIcons.js";
 import {Loaders} from "../../../Loaders.js";
@@ -359,12 +360,11 @@ class TreeNode extends Component
 						physics.position.copy(object.position);
 						physics.quaternion.copy(object.quaternion);
 
-						object.position.set(0, 0, 0);
-						object.quaternion.set(0, 0, 0, 1);
-
 						var actions = [];
 						actions.push(new SwapAction(object, physics, true));
 						actions.push(new AddAction(object, physics));
+						actions.push(new ChangeAction(object, "position", new Vector3(0, 0, 0)));
+						actions.push(new ChangeAction(object, "quaternion", new Quaternion(0, 0, 0, 1)));
 						Editor.addAction(new ActionBundle(actions));
 					}
 
