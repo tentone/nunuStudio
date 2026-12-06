@@ -160,32 +160,21 @@ class App
 	}
 
 	/**
-	 * Load program from file.
+	 * Load program from a binary .nsp file.
 	 *
 	 * @method loadProgram
 	 * @param {string} fname Name of the file to load
 	 */
 	loadProgram(fname)
 	{
-		// JSON project
-		if (fname.endsWith(".isp"))
-		{
-			var loader = new ObjectLoader();
-			var data = FileSystem.readFile(fname);
-			this.program = loader.parse(JSON.parse(data));
-		}
-		// Binary project
-		else if (fname.endsWith(".nsp"))
-		{
-			var loader = new ObjectLoader();
-			var data = FileSystem.readFileArrayBuffer(fname);
-			var pson = new StaticPair();
-		}
+		var loader = new ObjectLoader();
+		var data = FileSystem.readFileArrayBuffer(fname);
+		var pson = new StaticPair();
 		this.program = loader.parse(pson.decode(data));
 	}
 
 	/**
-	 * Load program from file, asynchronously.
+	 * Load program from a binary .nsp file, asynchronously.
 	 *
 	 * @method loadProgramAsync
 	 * @param {string} fname Name of the file to load
@@ -196,49 +185,24 @@ class App
 	{
 		var self = this;
 
-		// JSON project
-		if (fname.endsWith(".isp"))
+		FileSystem.readFileArrayBuffer(fname, false, function(data)
 		{
-			FileSystem.readFile(fname, false, function(data)
-			{
-				var loader = new ObjectLoader();
-				self.program = loader.parse(JSON.parse(data));
+			var loader = new ObjectLoader();
+			var pson = new StaticPair();
 
-				if (onLoad !== undefined)
-				{
-					onLoad(self);
-				}
-			}, function(event)
+			self.program = loader.parse(pson.decode(data));
+			if (onLoad !== undefined)
 			{
-				var progress = event.lengthComputable ? event.loaded / event.total * 100 : 0;
-				if (onProgress !== undefined)
-				{
-					onProgress(progress, event);
-				}
-			});
-		}
-		// Binary project
-		else if (fname.endsWith(".nsp"))
+				onLoad(self);
+			}
+		}, function(event)
 		{
-			FileSystem.readFileArrayBuffer(fname, false, function(data)
+			var progress = event.lengthComputable ? event.loaded / event.total * 100 : 0;
+			if (onProgress !== undefined)
 			{
-				var loader = new ObjectLoader();
-				var pson = new StaticPair();
-
-				self.program = loader.parse(pson.decode(data));
-				if (onLoad !== undefined)
-				{
-					onLoad(self);
-				}
-			}, function(event)
-			{
-				var progress = event.lengthComputable ? event.loaded / event.total * 100 : 0;
-				if (onProgress !== undefined)
-				{
-					onProgress(progress, event);
-				}
-			});
-		}
+				onProgress(progress, event);
+			}
+		});
 	}
 
 	/**
@@ -516,7 +480,7 @@ class App
  *
  * @static
  * @method loadApp
- * @param {string} url URL for the nsp or isp file.
+ * @param {string} url URL for the .nsp file.
  * @param {string} canvas Canvas object or canvas id.
  */
 App.loadApp = function(url, canvas)

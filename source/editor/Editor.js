@@ -147,7 +147,7 @@ Editor.initialize = function()
 		};
 	}
 
-	// Open ISP file if dragged to the window
+	// Open project file if dragged to the window
 	document.body.ondrop = function(event)
 	{
 		event.preventDefault();
@@ -158,11 +158,11 @@ Editor.initialize = function()
 			var extension = FileSystem.getFileExtension(file.name);
 
 			// Project file
-			if (extension === "isp" || extension === "nsp")
+			if (extension === "nsp")
 			{
 				if (Editor.confirm(Locale.changesWillBeLost + " " + Locale.loadProject))
 				{
-					Editor.loadProgram(file, extension === "nsp");
+					Editor.loadProgram(file);
 					Editor.resetEditor();
 				}
 				break;
@@ -202,9 +202,9 @@ Editor.initialize = function()
 			break;
 		}
 		const extension = FileSystem.getFileExtension(file);
-		if (extension === "isp" || extension === "nsp")
+		if (extension === "nsp")
 		{
-			Editor.loadProgram(file, extension === "nsp");
+			Editor.loadProgram(file);
 			break;
 		}
 	}
@@ -231,7 +231,7 @@ Editor.initialize = function()
 				}
 				else
 				{
-					Editor.saveProgram(undefined, true);
+					Editor.saveProgram();
 				}
 			}
 			else if (key === Keyboard.L)
@@ -1033,16 +1033,15 @@ Editor.saveProgramPath = function(path)
 };
 
 /**
- * Save program to file (.nsp or .isp).
+ * Save program to a binary .nsp file.
  *
  * @static
  * @method saveProgram
  * @param {string} fname
- * @param {boolean} binary If true the file is saved as nsp.
  * @param {boolean} keepDirectory
- * @param {boolean} supressMessage
+ * @param {boolean} suppressMessage
  */
-Editor.saveProgram = function(fname, binary, keepDirectory, suppressMessage)
+Editor.saveProgram = function(fname, keepDirectory, suppressMessage)
 {
 	try
 	{
@@ -1051,21 +1050,14 @@ Editor.saveProgram = function(fname, binary, keepDirectory, suppressMessage)
 			fname = Editor.openFile;
 		}
 
-		if (binary === true)
+		if (!fname.toLowerCase().endsWith(".nsp"))
 		{
-			fname = fname.replace(".isp", ".nsp");
-
-			var pson = new StaticPair();
-			var data = pson.toArrayBuffer(Editor.program.toJSON());
-			FileSystem.writeFileArrayBuffer(fname, data);
+			fname += ".nsp";
 		}
-		else
-		{
-			fname = fname.replace(".nsp", ".isp");
 
-			var json = JSON.stringify(Editor.program.toJSON(), null, "\t");
-			FileSystem.writeFile(fname, json);
-		}
+		var pson = new StaticPair();
+		var data = pson.toArrayBuffer(Editor.program.toJSON());
+		FileSystem.writeFileArrayBuffer(fname, data);
 
 		if (keepDirectory !== true && Editor.openFile !== fname)
 		{
@@ -1125,17 +1117,14 @@ Editor.setProgram = function(program)
 };
 
 /**
- * Load program from file.
- *
- * Programs can be stored as textual json files, or PSON files (binary).
+ * Load program from a binary .nsp file.
  *
  * @static
  * @method loadProgram
  * @param {File|string} file Project file or path.
- * @param {boolean} binary Indicates if the file is binary.
  * @param {Object} options Set asCopy to save a bundled project under a new path.
  */
-Editor.loadProgram = function(file, binary, {asCopy = false} = {})
+Editor.loadProgram = function(file, {asCopy = false} = {})
 {
 	var modal = new LoadingModal(DocumentBody);
 	modal.show();
@@ -1151,7 +1140,7 @@ Editor.loadProgram = function(file, binary, {asCopy = false} = {})
 	{
 		try
 		{
-			const projectData = binary ? new StaticPair().decode(data) : JSON.parse(data);
+			const projectData = new StaticPair().decode(data);
 			Editor.setProgram(new ObjectLoader().parse(projectData));
 			Editor.setOpenFile(asCopy ? null : file);
 		}
@@ -1170,14 +1159,7 @@ Editor.loadProgram = function(file, binary, {asCopy = false} = {})
 		const reader = new FileReader();
 		reader.onload = () => {return onload(reader.result);};
 		reader.onerror = () => {return onerror(reader.error);};
-		if (binary === true)
-		{
-			reader.readAsArrayBuffer(file);
-		}
-		else
-		{
-			reader.readAsText(file);
-		}
+		reader.readAsArrayBuffer(file);
 	}
 	else if (typeof file === "string")
 	{
@@ -1191,14 +1173,14 @@ Editor.loadProgram = function(file, binary, {asCopy = false} = {})
 				{
 					throw new Error("Could not open " + file + " (HTTP " + response.status + ")");
 				}
-				return binary ? response.arrayBuffer() : response.text();
+				return response.arrayBuffer();
 			}).then(onload, onerror);
 		}
 
 		let data;
 		try
 		{
-			data = binary ? FileSystem.readFileArrayBuffer(file) : FileSystem.readFile(file);
+			data = FileSystem.readFileArrayBuffer(file);
 		}
 		catch (error)
 		{
@@ -1212,7 +1194,7 @@ Editor.loadProgram = function(file, binary, {asCopy = false} = {})
 Editor.loadExample = function(name)
 {
 	const path = Global.FILE_PATH + "examples/" + (FileSystem.fs ? name : encodeURIComponent(name));
-	Editor.loadProgram(path, FileSystem.getFileExtension(name) === "nsp", {asCopy: true});
+	Editor.loadProgram(path, {asCopy: true});
 };
 
 /**

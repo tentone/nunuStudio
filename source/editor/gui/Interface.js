@@ -76,14 +76,14 @@ class Interface
 		{
 			FileSystem.chooseFile(function(files)
 			{
-				Editor.saveProgram(files[0].path, true);
+				Editor.saveProgram(files[0].path);
 			}, ".nsp", true);
 		}
 		else
 		{
 			FileSystem.chooseFileName(function(fname)
 			{
-				Editor.saveProgram(fname, true);
+				Editor.saveProgram(fname);
 			}, ".nsp", Editor.openFile !== null ? Editor.openFile : "file");
 		}
 	}
@@ -103,9 +103,9 @@ class Interface
 			{
 				if (files.length > 0)
 				{
-					Editor.loadProgram(files[0], FileSystem.getFileExtension(files[0]) === "nsp");
+					Editor.loadProgram(files[0]);
 				}
-			}, ".isp, .nsp");
+			}, ".nsp");
 		}
 	}
 

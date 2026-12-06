@@ -78,7 +78,7 @@ class MainMenu extends Component
 		{
 			if (Editor.openFile !== null)
 			{
-				Editor.saveProgram(undefined, true);
+				Editor.saveProgram();
 			}
 			else
 			{
@@ -101,18 +101,6 @@ class MainMenu extends Component
 				{
 					Editor.saveProgramPath(path);
 				});
-			}, Global.FILE_PATH + "icons/misc/save.png");
-		}
-
-		// Save readable legacy format
-		if (DEVELOPMENT)
-		{
-			fileMenu.addOption("Save ISP", function()
-			{
-				FileSystem.chooseFile(function(files)
-				{
-					Editor.saveProgram(files[0].path, false, true);
-				}, ".isp", true);
 			}, Global.FILE_PATH + "icons/misc/save.png");
 		}
 
@@ -292,23 +280,14 @@ class MainMenu extends Component
 				if (files.length > 0)
 				{
 					var file = files[0];
-					var binary = FileSystem.getFileExtension(file.name) !== "isp";
-				
 					var loader = new ObjectLoader();
 					var reader = new FileReader();
 
 					reader.onload = function()
 					{
-						if (binary)
-						{
-							var pson = new StaticPair();
-							var data = pson.decode(reader.result);
-							var program = loader.parse(data);
-						}
-						else
-						{
-							var program = loader.parse(JSON.parse(reader.result));
-						}
+						var pson = new StaticPair();
+						var data = pson.decode(reader.result);
+						var program = loader.parse(data);
 
 						var actions = [];
 
@@ -320,16 +299,9 @@ class MainMenu extends Component
 						Editor.addAction(new ActionBundle(actions));
 					};
 
-					if (binary)
-					{
-						reader.readAsArrayBuffer(file);
-					}
-					else
-					{
-						reader.readAsText(file);
-					}
+					reader.readAsArrayBuffer(file);
 				}
-			}, ".isp, .nsp");
+			}, ".nsp");
 
 		}, Global.FILE_PATH + "icons/misc/import.png");
 

@@ -41,7 +41,7 @@ The engine runtime, editor, and project website are separate parts of this repos
 - Keep domain-specific behavior out of generic utilities. A mesh operation belongs with mesh code unless it serves other domains as well.
 - Follow the existing history/action pattern for user edits. Reuse actions such as `ChangeAction` and action bundles so undo/redo and editor views stay synchronized.
 - Use the locale mechanism for editor-facing text and existing theme variables for styling.
-- When adding a runtime type or property, follow a comparable implementation through its lifecycle, cloning/copying, serialization, loaders, and editor inspector as applicable. Preserve loading of existing `.isp` JSON projects and `.nsp` binary projects.
+- When adding a runtime type or property, follow a comparable implementation through its lifecycle, cloning/copying, serialization, loaders, and editor inspector as applicable. Preserve loading of existing `.nsp` binary projects.
 - Expose intended public runtime APIs through `source/core/Main.js`. Keep three.js compatibility changes centralized in `source/core/three/` and preserve initialization imports in `Nunu.js`.
 - Respect resource ownership and existing `dispose()`/`destroy()` cleanup patterns when adding objects, UI components, listeners, or GPU resources.
 - Prefer existing dependencies and local helpers before adding a package. Keep changes focused; avoid unrelated refactors, file moves, or formatting churn.

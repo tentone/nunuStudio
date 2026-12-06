@@ -16,7 +16,7 @@ const editorExamples = Path.join(source, "files/examples");
 function listProjects(directory)
 {
 	return Fs.existsSync(directory) ? Fs.readdirSync(directory, {withFileTypes: true})
-		.filter((entry) => entry.isFile() && /\.(isp|nsp)$/i.test(entry.name))
+		.filter((entry) => entry.isFile() && /\.nsp$/i.test(entry.name))
 		.map((entry) => entry.name) : [];
 }
 

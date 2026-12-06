@@ -42,7 +42,7 @@ ProjectExporters.exportCordovaProject = function(dir)
 	FileSystem.copyFile(Global.RUNTIME_PATH + "logo.png", dir + "/logo.png");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "cordova.html", dir + "/index.html");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "nunu.min.js", dir + "/nunu.min.js");
-	Editor.saveProgram(dir + "/app.nsp", true, true, true);
+	Editor.saveProgram(dir + "/app.nsp", true, true);
 };
 
 /**
@@ -63,7 +63,7 @@ ProjectExporters.exportWebProject = function(dir)
 	FileSystem.copyFile(Global.RUNTIME_PATH + "logo.png", dir + "/logo.png");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "index.html", dir + "/index.html");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "nunu.min.js", dir + "/nunu.min.js");
-	Editor.saveProgram(dir + "/app.nsp", true, true, true);
+	Editor.saveProgram(dir + "/app.nsp", true, true);
 };
 
 /**
