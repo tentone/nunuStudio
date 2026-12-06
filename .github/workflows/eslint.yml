@@ -1,23 +1,22 @@
 name: Lint
 
-on: push
+on: [push, pull_request]
 
 jobs:
-  run-linters:
-    name: Run linters
+  lint:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
-          node-version: 12
+          node-version-file: .nvmrc
 
-      - name: Install Node.js dependencies
-        run: npm install
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
 
-      - name: Run linters
-        uses: reviewdog/action-eslint@v1.0.0
+      - name: Lint
+        run: npm run lint
+
+      - name: Static checks
+        run: npm run test:static

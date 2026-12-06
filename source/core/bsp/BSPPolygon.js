@@ -167,4 +167,4 @@ class BSPPolygon
 	}
 }
 
-export {BSPPolygon};
+export {BSPPolygon, BACK};

@@ -21,7 +21,7 @@ Compatibility.renamed = {Math: "MathUtils"};
 for (var name of Object.keys(THREE))
 {
 	var old = name.replace(/Geometry$/, "BufferGeometry");
-	if (old !== name && !(old in THREE))
+	if (old !== name && !name.endsWith("BufferGeometry") && !(old in THREE))
 	{
 		Compatibility.renamed[old] = name;
 	}
@@ -115,12 +115,14 @@ Compatibility.methods.forEach(function(entry)
 					}
 				};
 
-				Object.defineProperty(this, "_updateRange", {value: {
-					get offset() { return offset; },
-					set offset(value) { offset = value; apply(); },
-					get count() { return count; },
-					set count(value) { count = value; apply(); }
-				}});
+				Object.defineProperty(this, "_updateRange", {
+					value: {
+						get offset() { return offset; },
+						set offset(value) { offset = value; apply(); },
+						get count() { return count; },
+						set count(value) { count = value; apply(); }
+					}
+				});
 			}
 
 			return this._updateRange;

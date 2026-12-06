@@ -53,11 +53,6 @@ class AdaptiveToneMappingPass extends Pass
 
 		this.createShader();
 
-		if (ToneMapShader === undefined)
-		{
-			console.error("nunuStudio: AdaptiveToneMappingPass relies on ToneMapShader");
-		}
-
 		this.materialToneMap = new ShaderMaterial(
 			{
 				uniforms: UniformsUtils.clone(ToneMapShader.uniforms),

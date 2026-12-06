@@ -5,8 +5,8 @@ import {PerspectiveCamera} from "../../../../../core/objects/cameras/Perspective
 import {Mouse} from "../../../../../core/input/Mouse.js";
 import {EditorOrbitControls} from "../../scene-editor/controls/EditorOrbitControls.js";
 import {RendererCanvas} from "../../../../components/RendererCanvas.js";
-import {ResourceInspector} from "./ResourceInspector.js";
 import {LightConverter} from "../../../../../core/utils/LightConverter.js";
+import {ResourceInspector} from "./ResourceInspector.js";
 
 class GeometryInspector extends ResourceInspector 
 {

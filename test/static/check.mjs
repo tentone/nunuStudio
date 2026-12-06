@@ -21,7 +21,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const require = createRequire(path.join(root, "package.json"));
 // webpack's acorn is the parser that actually builds the project
 const acorn = require(require.resolve("acorn", {paths: [path.dirname(require.resolve("webpack"))]}));
-const walk = require(require.resolve("acorn-walk", {paths: [path.dirname(require.resolve("webpack"))]}));
 const {ESLint} = require("eslint");
 
 const baselineFile = path.join(root, "test/static/undefined-baseline.json");
@@ -34,6 +33,19 @@ const files = dirs.flatMap((d) => fs.readdirSync(path.join(root, d), {recursive:
 const rel = (f) => path.relative(root, f);
 const problems = [];
 const report = (file, node, message) => problems.push(`${rel(file)}:${node?.loc?.start.line ?? 0} ${message}`);
+
+// Visit every node, including syntax newer than the acorn-walk version installed for tern
+function walk(node, visit)
+{
+	visit(node);
+	for (const value of Object.values(node))
+	{
+		for (const child of Array.isArray(value) ? value : [value])
+		{
+			if (typeof child?.type === "string") {walk(child, visit);}
+		}
+	}
+}
 
 // Parse everything once
 const asts = new Map();
@@ -56,7 +68,7 @@ const threeExports = new Set(Object.keys(three));
 const classNames = new Set(Object.keys(three).filter((k) => typeof three[k] === "function" && /^class\b/.test(Function.prototype.toString.call(three[k]))));
 for (const ast of asts.values())
 {
-	walk.simple(ast, {ClassDeclaration: (n) => n.id && classNames.add(n.id.name)});
+	walk(ast, (n) => n.type === "ClassDeclaration" && n.id && classNames.add(n.id.name));
 }
 
 // Exported names of every project module, following `export * from`
@@ -92,7 +104,7 @@ for (const [file, ast] of asts)
 	const code = fs.readFileSync(file, "utf8");
 	const localClasses = new Set(ast.body.filter((n) => n.type === "ClassDeclaration").map((n) => n.id.name));
 
-	walk.full(ast, (node) =>
+	walk(ast, (node) =>
 	{
 		// Derived constructors
 		if ((node.type === "ClassDeclaration" || node.type === "ClassExpression") && node.superClass)
@@ -100,7 +112,7 @@ for (const [file, ast] of asts)
 			const ctor = node.body.body.find((m) => m.kind === "constructor");
 			if (!ctor || code.slice(ctor.start, ctor.end).includes(allowNoSuper)) {return;}
 			let superAt = Infinity, thisAt = Infinity;
-			walk.full(ctor.value.body, (n) =>
+			walk(ctor.value.body, (n) =>
 			{
 				if (n.type === "CallExpression" && n.callee.type === "Super") {superAt = Math.min(superAt, n.start);}
 				if (n.type === "ThisExpression") {thisAt = Math.min(thisAt, n.start);}
@@ -161,13 +173,15 @@ const eslint = new ESLint({
 	cwd: root,
 	useEslintrc: false,
 	overrideConfig: {
-		parserOptions: {ecmaVersion: 2020, sourceType: "module"},
+		parserOptions: {ecmaVersion: 2021, sourceType: "module"},
 		env: {browser: true, es2020: true},
 		globals: Object.fromEntries(["THREE", "VERSION", "TIMESTAMP", "DEVELOPMENT", "REPOSITORY_BRANCH", "REPOSITORY_COMMIT", "BUNDLED_PROJECTS", "CodeMirror", "Buffer", "tern"].map((g) => [g, "readonly"])),
 		rules: {"no-undef": "error"}
 	}
 });
-const undefinedNames = [...new Set((await eslint.lintFiles(dirs)).flatMap((r) => r.messages
+const results = await eslint.lintFiles(dirs);
+results.forEach((r) => r.messages.filter((m) => m.fatal).forEach((m) => problems.push(`${rel(r.filePath)}:${m.line} ${m.message}`)));
+const undefinedNames = [...new Set(results.flatMap((r) => r.messages
 	.filter((m) => m.ruleId === "no-undef")
 	.map((m) => `${rel(r.filePath)}: ${m.message.match(/'(.+)'/)[1]}`)))].sort();
 

@@ -15,8 +15,8 @@ import {DropdownList} from "../../../components/input/DropdownList.js";
 import {CheckBox} from "../../../components/input/CheckBox.js";
 import {DualDivision} from "../../../components/containers/DualDivision.js";
 import {DualContainer} from "../../../components/containers/DualContainer.js";
-import {MaterialEditor} from "./MaterialEditor.js";
 import {LightConverter} from "../../../../core/utils/LightConverter.js";
+import {MaterialEditor} from "./MaterialEditor.js";
 
 class ShaderMaterialEditor extends MaterialEditor 
 {

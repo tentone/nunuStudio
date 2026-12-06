@@ -1,4 +1,4 @@
-import {LightProbe as TLightProbe, WebGLRenderer, RGBAFormat, LinearFilter, Light} from "three";
+import {LightProbe as TLightProbe, CubeCamera as TCubeCamera, WebGLCubeRenderTarget, WebGLRenderer, RGBAFormat, LinearFilter, Light} from "three";
 import {LightProbeGenerator} from "three/examples/jsm/lights/LightProbeGenerator";
 
 /**
@@ -38,12 +38,12 @@ class LightProbe extends TLightProbe
 
 		var renderer = new WebGLRenderer({canvas: canvas, alpha: true});
 
-		var cubeCamera = new TCubeCamera(1, 1000, 256,
+		var cubeCamera = new TCubeCamera(1, 1000, new WebGLCubeRenderTarget(256,
 			{
 				format: RGBAFormat,
 				magFilter: LinearFilter,
 				minFilter: LinearFilter
-			});
+			}));
 		cubeCamera.matrixAutoUpdate = false;
 		cubeCamera.matrix.copy(this.matrix);
 		cubeCamera.matrixWorld.copy(this.matrixWorld);

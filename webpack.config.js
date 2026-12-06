@@ -1,11 +1,11 @@
 const Fs = require("fs");
 const Path = require("path");
 const Webpack = require("webpack");
-const spineNotice = require("./webpack.spine-notice.js");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const MergeIntoSingleFilePlugin = require("webpack-merge-and-include-globally");
 const CopyPlugin = require("copy-webpack-plugin");
 const {merge} = require("webpack-merge");
+const common = require("./webpack.common.js");
 const runtime = require("./webpack.runtime.js");
 
 const source = Path.resolve(__dirname, "source");
@@ -24,54 +24,15 @@ const localProjects = new Set(listProjects(editorExamples));
 const websiteProjects = listProjects(websiteExamples).filter((name) => !localProjects.has(name));
 const bundledProjects = [...localProjects, ...websiteProjects].sort();
 
-
 module.exports = [
-	{
-		context: source,
-		entry: source + "/editor/Main.js",
-		target: "web",
-		// URL imports are not left as externals, so the CDN import of opentype.js can be replaced by the local package
-		externalsPresets: {web: false},
-		devtool: false,
-		// Force a single three.js instance, some dependencies (spine-threejs) ship their own copy
-		resolve: {alias: {three$: Path.resolve(__dirname, "node_modules/three/build/three.module.js")}},
-		performance: {
-			hints: false,
-		},
-		module: {
-			// Importing a name a module does not export (e.g. removed three.js APIs) is a build error
-			parser: {javascript: {exportsPresence: "error"}},
-			rules: [
-				{
-					test: /\.glsl$/i,
-					use: "raw-loader"
-				},
-				{
-					test: /.*brython.*/,
-					loader: "@shoutem/webpack-prepend-append",
-					options: JSON.stringify({
-						prepend: `(function (root, factory) {
-						if (typeof define === 'function' && define.amd) { define([], factory); }  // AMD loader
-						else if (typeof module === 'object' && module.exports) { module.exports = factory(); }  // CommonJS loader
-						else { root.brython = factory(); }  // Script tag
-						}(typeof self !== 'undefined' ? self : this, function () {
-						var process = {release: {name: ''}};`,
-						append: `window.__BRYTHON__ = __BRYTHON__;
-						return __BRYTHON__;
-						}));`
-					})
-				}
-			]
-		},
+	merge(common, {
+		entry: "./editor/Main.js",
 		output: {
 			hashFunction: "sha256",
 			filename: "bundle.js",
 			path: output
 		},
 		plugins: [
-			spineNotice,
-			// three.js TTFLoader imports opentype.js from a CDN, bundle the local package instead (works offline)
-			new Webpack.NormalModuleReplacementPlugin(/^https:\/\/cdn\.jsdelivr\.net\/npm\/opentype\.js@[^/]+\/\+esm$/, "opentype.js"),
 			new CopyPlugin({
 				patterns: [
 					{
@@ -89,10 +50,6 @@ module.exports = [
 			new Webpack.DefinePlugin({BUNDLED_PROJECTS: JSON.stringify(bundledProjects)}),
 			new HtmlWebpackPlugin({template: source + "/editor/index.html", filename: "index.html"}),
 			new Webpack.ProgressPlugin(),
-			new Webpack.ProvidePlugin({
-				THREE: "three",
-				"window.THREE": "three"
-			}),
 			new MergeIntoSingleFilePlugin({
 				files: {
 					"package.json": [
@@ -163,14 +120,6 @@ module.exports = [
 				}
 			})
 		]
-	},
-	merge(runtime[0], {
-		output: {
-			hashFunction: "sha256",
-			filename: "nunu.min.js",
-			path: output + "/files/runtime",
-			library: "Nunu",
-			libraryTarget: "umd"
-		}
-	})
+	}),
+	merge(runtime[0], {output: {path: output + "/files/runtime"}})
 ];

@@ -3,8 +3,8 @@ import {TerrainBufferGeometry} from "../geometries/TerrainBufferGeometry.js";
 import {RoundedBoxBufferGeometry} from "../geometries/RoundedBoxBufferGeometry.js";
 import {CapsuleBufferGeometry} from "../geometries/CapsuleBufferGeometry.js";
 import {ParametricBufferGeometry} from "../geometries/ParametricBufferGeometry.js";
-import {LegacyGeometryLoader} from "./LegacyGeometryLoader.js";
 import {Compatibility} from "../three/Compatibility.js";
+import {LegacyGeometryLoader} from "./LegacyGeometryLoader.js";
 
 /**
  * Geometry loader can be used to load geometry files.
@@ -59,6 +59,7 @@ class GeometryLoader
 	 */
 	load(url, onLoad, onProgress, onError)
 	{
+		var self = this;
 		var loader = new FileLoader(this.manager);
 		loader.load(url, function(text)
 		{

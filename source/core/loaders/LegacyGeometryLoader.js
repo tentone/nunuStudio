@@ -1,4 +1,4 @@
-import {BufferGeometry, DefaultLoadingManager, FileLoader, Float32BufferAttribute, Uint16BufferAttribute, AnimationClip} from "three";
+import {BufferGeometry, DefaultLoadingManager, FileLoader, Float32BufferAttribute, Uint16BufferAttribute} from "three";
 
 /**
  * Legacy geometry loader is used to load the old three.js geometry file format (v3/v4).
@@ -230,15 +230,6 @@ class LegacyGeometryLoader
 		if (json.bones !== undefined)
 		{
 			geometry.bones = json.bones;
-		}
-
-		var animations = [];
-		if (json.animation !== undefined) {animations.push(json.animation);}
-		if (json.animations !== undefined) {animations = animations.concat(json.animations.length !== undefined ? json.animations : [json.animations]);}
-		var clips = animations.map(function(animation) { return AnimationClip.parseAnimation(animation, json.bones); }).filter(function(clip) { return clip; });
-		if (clips.length > 0)
-		{
-			geometry.animations = clips;
 		}
 
 		return {geometry: geometry, materials: []};

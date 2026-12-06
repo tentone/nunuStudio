@@ -1,4 +1,4 @@
-import {Texture} from "three";
+import {Texture, NearestFilter} from "three";
 
 /**
  * Data texture stored binary RAW texture data values.

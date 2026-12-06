@@ -1,3 +1,5 @@
+import {BACK} from "./BSPPolygon.js";
+
 class BSPNode
 {
 	constructor(polygons)

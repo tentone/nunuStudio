@@ -1,5 +1,5 @@
 import {Shape, Box, Vec3, ConvexPolyhedron, Cylinder, Quaternion as CQuaternion, Sphere, Trimesh} from "cannon-es";
-import {Vector3, BufferGeometry, Quaternion as TQuaternion, Matrix4, Mesh} from "three";
+import {Vector3, Box3, BufferGeometry, Quaternion as TQuaternion, Matrix4, Mesh} from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {ConvexHull} from "three/examples/jsm/math/ConvexHull";
 

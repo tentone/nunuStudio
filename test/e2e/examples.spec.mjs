@@ -16,6 +16,8 @@ const examples = fs.readdirSync("docs/examples").filter((f) => f.endsWith(".nsp"
 //  skip: reason       not run at all
 //  fails: reason      known issue, runs as an expected failure (Playwright reports it when it starts passing, remove the entry then)
 //  self: reason       compared with a render of this branch (name.self.png) instead of the old runtime, not rendered with the old runtime
+//  fixedStep: true    steps physics every 16 ms and clears the framebuffer before capturing
+//  maxDiffPixelRatio  example specific screenshot tolerance
 const randomEngine = "uses three.js random helpers or particles, which draw from the engine random stream, frames cannot match the old runtime";
 const quirks = {
 	camera: {self: randomEngine, fixedStep: true},

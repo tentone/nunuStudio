@@ -98,17 +98,6 @@ class RendererConfigurationFormSnippet extends FormSnippet
 		this.form.nextRow();
 
 		// Logaritmic depth
-		this.form.addText(Locale.physicallyCorrectLights).setAltText(Locale.hintPhysicallyCorrectLights);
-		this.physicallyCorrectLights = new CheckBox(this.form);
-		this.physicallyCorrectLights.size.set(18, 18);
-		this.physicallyCorrectLights.setOnChange(function()
-		{
-			Editor.addAction(new CallbackAction(new ChangeAction(self.object, "physicallyCorrectLights", self.physicallyCorrectLights.getValue()), updateRenderers));
-		});
-		this.form.add(this.physicallyCorrectLights);
-		this.form.nextRow();
-
-		// Logaritmic depth
 		this.form.addText(Locale.logarithmicDepthBuffer).setAltText(Locale.hintLogarithmicDepthBuffer);
 		this.logarithmicDepthBuffer = new CheckBox(this.form);
 		this.logarithmicDepthBuffer.size.set(18, 18);
@@ -320,7 +309,6 @@ class RendererConfigurationFormSnippet extends FormSnippet
 		this.preserveDrawingBuffer.setValue(this.object.preserveDrawingBuffer);
 		this.powerPreference.setValue(this.object.powerPreference);
 		this.logarithmicDepthBuffer.setValue(this.object.logarithmicDepthBuffer);
-		this.physicallyCorrectLights.setValue(this.object.physicallyCorrectLights);
 		this.checkShaderErrors.setValue(this.object.checkShaderErrors);
 	}
 

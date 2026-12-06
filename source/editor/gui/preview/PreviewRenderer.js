@@ -42,7 +42,6 @@ class PreviewRenderer
 	 *
 	 * The result is returned in the onRender callback. Image data is passed as argument.
 	 *
-	 * @static
 	 * @method render
 	 * @param {Object} resource Resource to generate the preview.
 	 * @param {Function} onRender Callback method that receives Base64 encoded data with the thumbnail produced.
@@ -60,17 +59,6 @@ class PreviewRenderer
 	{
 		this.renderer.setSize(x, y);
 	}
-
-	/**
-	 * Render the thumbnail to internal canvas and copy image to html image element.
-	 *
-	 * The result is returned in the onRender callback. Image data is passed as argument.
-	 *
-	 * @method render
-	 * @param {Object} resource Resource to generate the preview.
-	 * @param {Function} onRender Callback method that receives Base64 encoded data with the thumbnail produced.
-	 */
-	render() {}
 
 }
 

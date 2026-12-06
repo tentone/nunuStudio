@@ -21,14 +21,24 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Lint
+        run: npm run lint
+
       - name: Static checks
         run: npm run test:static
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Visual baselines
+        run: npm run test:baseline
+        env:
+          NUNU_BASELINE_REF: origin/master
+
       - name: Browser tests
         run: npm run test:e2e
+        env:
+          NUNU_BASELINE_REF: origin/master
 
       - name: Upload report
         if: failure()

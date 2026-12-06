@@ -1,7 +1,7 @@
 import {DirectionalLight, AmbientLight, Mesh, MeshPhongMaterial, Vector3, BufferGeometry} from "three";
 import {OrthographicCamera} from "../../../core/objects/cameras/OrthographicCamera.js";
-import {PreviewRenderer} from "./PreviewRenderer.js";
 import {LightConverter} from "../../../core/utils/LightConverter.js";
+import {PreviewRenderer} from "./PreviewRenderer.js";
 
 /** 
  * The geometry renderer is used to generate preview thumbnails.

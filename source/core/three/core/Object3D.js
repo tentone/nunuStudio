@@ -123,6 +123,9 @@ THREE.Object3D.prototype.dispose = function()
 	{
 		this.mixer.dispose();
 	}
+
+	// The renderer listens to this event to release GPU data (e.g. instanced attributes)
+	this.dispatchEvent({type: "dispose"});
 };
 
 /**
