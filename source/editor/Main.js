@@ -12,7 +12,11 @@ GLSL(CodeMirror);
 document.body.onload = Editor.initialize;
 document.body.onresize = Editor.resize;
 
-window.Buffer = window.ArrayBuffer;
+// PSON needs a Buffer global in browsers; preserve the native Node.js Buffer on desktop.
+if (window.Buffer === undefined)
+{
+	window.Buffer = window.ArrayBuffer;
+}
 
 // Development builds expose the editor for debugging and browser tests
 if (DEVELOPMENT)
