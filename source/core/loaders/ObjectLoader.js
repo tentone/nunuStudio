@@ -839,7 +839,7 @@ class ObjectLoader extends ResourceContainer
 				break;
 
 			case "LightProbe":
-				object = new LightProbe();
+				object = new LightProbe(undefined, data.intensity);
 				object.sh.fromArray(data.sh);
 				break;
 
