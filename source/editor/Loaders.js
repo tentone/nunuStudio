@@ -135,8 +135,13 @@ Loaders.loadTexture = function(file, onLoad)
 		}
 		else if (extension === "tga")
 		{
-			var loader = new TGALoader();
-			var jpeg = loader.parse(reader.result).toDataURL("image/jpeg", 1.0);
+			// The loader returns the RGBA pixels, draw them to get the image data URL
+			var data = new TGALoader().parse(reader.result);
+			var canvas = document.createElement("canvas");
+			canvas.width = data.width;
+			canvas.height = data.height;
+			canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(data.data.buffer), data.width, data.height), 0, 0);
+			var jpeg = canvas.toDataURL("image/jpeg", 1.0);
 
 			var image = new Image(jpeg, "jpeg");
 			Editor.addAction(new AddResourceAction(image, Editor.program, "images"));
@@ -440,11 +445,9 @@ Loaders.loadModel = function(file, parent)
 				try
 				{
 					var loader = new ThreeMFLoader();
-					loader.parse(reader.result, function(obj)
-					{
-						Editor.addObject(obj, parent);
-						modal.destroy();
-					});
+					var obj = loader.parse(reader.result);
+					Editor.addObject(obj, parent);
+					modal.destroy();
 				}
 				catch (e)
 				{
@@ -676,7 +679,7 @@ Loaders.loadModel = function(file, parent)
 					loader.setDecoderConfig({type: "wasm"});
 					loader.decodeDracoFile(reader.result, function(geometry)
 					{
-						loader.releaseDecoderModule();
+						loader.dispose();
 
 						if (geometry.isBufferGeometry === true)
 						{
@@ -918,7 +921,7 @@ Loaders.loadModel = function(file, parent)
 				try
 				{
 					var loader = new SVGLoader();
-					var paths = loader.parse(reader.result);
+					var paths = loader.parse(reader.result).paths;
 
 					var group = new Group();
 					var position = 0;
