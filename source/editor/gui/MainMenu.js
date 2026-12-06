@@ -1,5 +1,6 @@
 import {StaticPair} from "@as-com/pson";
-import {BufferGeometry} from "three";
+import {BufferAttribute, BufferGeometry, Float32BufferAttribute} from "three";
+import {ADDITION, Brush, Evaluator, INTERSECTION, SUBTRACTION} from "three-bvh-csg";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {SimplifyModifier} from "three/examples/jsm/modifiers/SimplifyModifier";
 import {Locale} from "../locale/LocaleManager.js";
@@ -19,7 +20,6 @@ import {Editor} from "../Editor.js";
 import {DropdownMenu} from "../components/dropdown/DropdownMenu.js";
 import {Component} from "../components/Component.js";
 import {ButtonText} from "../components/buttons/ButtonText.js";
-import {BSP} from "../../core/bsp/BSP.js";
 import {Exporters} from "../Exporters.js";
 import {AboutTab} from "./tab/about/AboutTab.js";
 import {SettingsTab} from "./tab/settings/SettingsTab.js";
@@ -460,16 +460,85 @@ class MainMenu extends Component
 
 		var csg = editMenu.addMenu(Locale.csg, Global.FILE_PATH + "icons/models/figures.png");
 
-		// Create BSP for CSG operation
-		function createBSP(object)
+		/**
+		 * Bake a transform while preserving outward triangle winding.
+		 *
+		 * @param {BufferGeometry} geometry Indexed geometry to transform.
+		 * @param {Matrix4} matrix Transform to bake into the geometry.
+		 */
+		function applyCSGMatrix(geometry, matrix)
 		{
-			var geometry = object.geometry.clone();
-			geometry.applyMatrix4(object.matrixWorld);
-
-			return new BSP(geometry);
+			geometry.applyMatrix4(matrix);
+			if (matrix.determinant() < 0)
+			{
+				var indices = geometry.index.array;
+				for (var i = 0; i < indices.length; i += 3)
+				{
+					var index = indices[i];
+					indices[i] = indices[i + 2];
+					indices[i + 2] = index;
+				}
+			}
 		}
 
-		// Verify is CSG operation is possible
+		/**
+		 * Copy compatible attributes into a brush in world space.
+		 *
+		 * @param {Mesh} object Source object whose shared geometry is left unchanged.
+		 * @return {Brush} Brush owning its geometry and temporary CSG caches.
+		 */
+		function createCSGBrush(object)
+		{
+			var geometry = new BufferGeometry();
+			var attributes = ["position", "normal", "uv"];
+			for (var name of attributes)
+			{
+				var attribute = object.geometry.getAttribute(name);
+				if (attribute !== undefined)
+				{
+					var copy = new Float32BufferAttribute(attribute.count * attribute.itemSize, attribute.itemSize);
+					for (var i = 0; i < attribute.count; i++)
+					{
+						for (var j = 0; j < attribute.itemSize; j++)
+						{
+							copy.setComponent(i, j, attribute.getComponent(i, j));
+						}
+					}
+					geometry.setAttribute(name, copy);
+				}
+			}
+
+			if (object.geometry.index !== null)
+			{
+				geometry.setIndex(object.geometry.index.clone());
+			}
+			else
+			{
+				var indices = new Uint32Array(geometry.getAttribute("position").count);
+				for (var i = 0; i < indices.length; i++)
+				{
+					indices[i] = i;
+				}
+				geometry.setIndex(new BufferAttribute(indices, 1));
+			}
+			geometry.setDrawRange(object.geometry.drawRange.start, object.geometry.drawRange.count);
+			if (!geometry.hasAttribute("normal"))
+			{
+				geometry.computeVertexNormals();
+			}
+			if (!geometry.hasAttribute("uv"))
+			{
+				geometry.setAttribute("uv", new Float32BufferAttribute(geometry.getAttribute("position").count * 2, 2));
+			}
+
+			object.updateWorldMatrix(true, false);
+			applyCSGMatrix(geometry, object.matrixWorld);
+			var brush = new Brush(geometry, Editor.defaultMaterial);
+			brush.updateMatrixWorld(true);
+			return brush;
+		}
+
+		// Verify that the selected objects have geometry for a CSG operation.
 		function verifyCSG()
 		{
 			if (Editor.selection.length < 2)
@@ -480,7 +549,8 @@ class MainMenu extends Component
 
 			for (var i = 0; i < 2; i++)
 			{
-				if (Editor.selection[i].geometry === undefined)
+				var geometry = Editor.selection[i].geometry;
+				if (geometry === undefined || geometry === null || !geometry.isBufferGeometry || !geometry.hasAttribute("position"))
 				{
 					Editor.alert(Locale.needsTwoObjectGeometry);
 					return false;
@@ -491,50 +561,70 @@ class MainMenu extends Component
 		}
 
 		// Create CSG action
-		function createCSGAction(mesh, a, b)
+		function createCSGAction(operation)
 		{
-			mesh.material = Editor.defaultMaterial;
+			if (!verifyCSG())
+			{
+				return;
+			}
+
+			var a = Editor.selection[0];
+			var b = Editor.selection[1];
+			var brushA = createCSGBrush(a);
+			var brushB = createCSGBrush(b);
+			var evaluator = new Evaluator();
+			evaluator.useGroups = false;
+
+			var result;
+			try
+			{
+				result = evaluator.evaluate(brushA, brushB, operation);
+			}
+			finally
+			{
+				brushA.disposeCacheData();
+				brushB.disposeCacheData();
+				brushA.geometry.dispose();
+				brushB.geometry.dispose();
+			}
+
+			// Store only active triangles so saving and exporting do not depend on drawRange.
+			var geometry = result.geometry;
+			var start = geometry.drawRange.start;
+			var count = geometry.drawRange.count;
+			geometry.setIndex(new BufferAttribute(geometry.index.array.slice(start, start + count), 1));
+			geometry.setDrawRange(0, Infinity);
+			geometry.clearGroups();
+
+			var scene = a.getScene();
+			scene.updateWorldMatrix(true, false);
+			var matrix = scene.matrixWorld.clone().invert().multiply(result.matrixWorld);
+			applyCSGMatrix(geometry, matrix);
+
+			var mesh = new Mesh(geometry, Editor.defaultMaterial);
 			mesh.name = a.name;
 
 			var actions = [];
 			actions.push(new RemoveAction(a));
 			actions.push(new RemoveAction(b));
-			actions.push(new AddAction(mesh, a.getScene()));
+			actions.push(new AddAction(mesh, scene));
 
 			Editor.addAction(new ActionBundle(actions));
 		}
 
 		csg.addOption(Locale.intersect, function()
 		{
-			if (verifyCSG())
-			{
-				var a = createBSP(Editor.selection[0]);
-				var b = createBSP(Editor.selection[1]);
-
-				createCSGAction(a.intersect(b).toMesh(), Editor.selection[0], Editor.selection[1]);
-			}
+			createCSGAction(INTERSECTION);
 		}, Global.FILE_PATH + "icons/misc/intersect.png");
 
 		csg.addOption(Locale.subtract, function()
 		{
-			if (verifyCSG())
-			{
-				var a = createBSP(Editor.selection[0]);
-				var b = createBSP(Editor.selection[1]);
-
-				createCSGAction(a.subtract(b).toMesh(), Editor.selection[0], Editor.selection[1]);
-			}
+			createCSGAction(SUBTRACTION);
 		}, Global.FILE_PATH + "icons/misc/subtract.png");
 
 		csg.addOption(Locale.union, function()
 		{
-			if (verifyCSG())
-			{
-				var a = createBSP(Editor.selection[0]);
-				var b = createBSP(Editor.selection[1]);
-
-				createCSGAction(a.union(b).toMesh(), Editor.selection[0], Editor.selection[1]);
-			}
+			createCSGAction(ADDITION);
 		}, Global.FILE_PATH + "icons/misc/union.png");
 
 		var modifiers = editMenu.addMenu(Locale.modifiers, Global.FILE_PATH + "icons/models/figures.png");
