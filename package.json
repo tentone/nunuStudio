@@ -123,7 +123,7 @@
 		"double_tap_to_zoom_enabled": false
 	},
 	"build": {
-		"nwVersion": "0.51.2",
+		"nwVersion": "0.121.0",
 		"appId": "io.tentone.nunustudio",
 		"output": "./build/desktop/",
 		"outputPattern": "${NAME}_${VERSION}_${PLATFORM}_${ARCH}",
