@@ -1,11 +1,12 @@
 import {ObjectInspector} from "../ObjectInspector.js";
 
-function LensFlareInspector(parent, object)
+class LensFlareInspector extends ObjectInspector 
 {
-	ObjectInspector.call(this, parent, object);
+	constructor(parent, object) 
+	{
+		super(parent, object);
 
+	}
 }
-
-LensFlareInspector.prototype = Object.create(ObjectInspector.prototype);
 
 export {LensFlareInspector};

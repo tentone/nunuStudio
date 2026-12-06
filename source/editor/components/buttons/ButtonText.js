@@ -11,25 +11,27 @@ import {Button} from "./Button.js";
  * @extends {Button, Text}
  * @param {Component} parent Parent element.
  */
-function ButtonText(parent)
+class ButtonText extends Button 
 {
-	Button.call(this, parent);
+	constructor(parent) 
+	{
+		super(parent);
 
-	this.text = new Text(this);
+		this.text = new Text(this);
+	}
+
+	setText(text) 
+	{
+		this.text.setText(text);
+	}
+
+	updateSize() 
+	{
+		super.updateSize();
+
+		this.text.size.copy(this.size);
+		this.text.updateSize();
+	}
+
 }
-
-ButtonText.prototype = Object.create(Button.prototype);
-
-ButtonText.prototype.setText = function(text)
-{
-	this.text.setText(text);
-};
-
-ButtonText.prototype.updateSize = function()
-{
-	Button.prototype.updateSize.call(this);
-
-	this.text.size.copy(this.size);
-	this.text.updateSize();
-};
 export {ButtonText};

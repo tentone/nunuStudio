@@ -12,105 +12,105 @@ import {Pass} from "../Pass.js";
  * @param {number} angle Dot rotation angle.
  * @param {number} scale Dot scale.
  */
-function DotScreenPass(center, angle, scale)
+class DotScreenPass extends Pass
 {
-	Pass.call(this);
-
-	this.type = "DotScreen";
-	this.createQuadScene();
-
-	this.uniforms = UniformsUtils.clone(DotScreenShader.uniforms);
-
-	this.material = new ShaderMaterial(
-		{
-			uniforms: this.uniforms,
-			vertexShader: DotScreenShader.vertexShader,
-			fragmentShader: DotScreenShader.fragmentShader
-		});
-
-	Object.defineProperties(this,
-		{
-		/**
-		 * Center of rotation of the dot grid in normalized coordinates.
-		 *
-		 * @property center
-		 * @type {Vector2}
-		 */
-			center:
-		{
-			get: function() {return this.uniforms["center"].value;},
-			set: function(value) {this.uniforms["center"].value = value;}
-		},
-
-			/**
-			 * Rotation of the dot grid.
-			 *
-			 * @property angle
-			 * @type {number}
-			 */
-			angle:
-		{
-			get: function() {return this.uniforms["angle"].value;},
-			set: function(value) {this.uniforms["angle"].value = value;}
-		},
-
-			/**
-			 * Scale of the dots used in the effect.
-			 *
-			 * @property scale
-			 * @type {number}
-			 */
-			scale:
-		{
-			get: function() {return this.uniforms["scale"].value;},
-			set: function(value) {this.uniforms["scale"].value = value;}
-		}
-		});
-
-	if (center !== undefined)
+	constructor(center, angle, scale)
 	{
-		this.center.copy(center);
-	}
+		super();
 
-	this.angle = angle !== undefined ? angle : 0.5;
-	this.scale = scale !== undefined ? scale : 0.8;
+		this.type = "DotScreen";
+		this.createQuadScene();
+
+		this.uniforms = UniformsUtils.clone(DotScreenShader.uniforms);
+
+		this.material = new ShaderMaterial(
+			{
+				uniforms: this.uniforms,
+				vertexShader: DotScreenShader.vertexShader,
+				fragmentShader: DotScreenShader.fragmentShader
+			});
+
+		Object.defineProperties(this,
+			{
+				/**
+				 * Center of rotation of the dot grid in normalized coordinates.
+				 *
+				 * @property center
+				 * @type {Vector2}
+				 */
+				center:
+{
+	get: function() {return this.uniforms["center"].value;},
+	set: function(value) {this.uniforms["center"].value = value;}
+},
+
+				/**
+				 * Rotation of the dot grid.
+				 *
+				 * @property angle
+				 * @type {number}
+				 */
+				angle:
+{
+	get: function() {return this.uniforms["angle"].value;},
+	set: function(value) {this.uniforms["angle"].value = value;}
+},
+
+				/**
+				 * Scale of the dots used in the effect.
+				 *
+				 * @property scale
+				 * @type {number}
+				 */
+				scale:
+{
+	get: function() {return this.uniforms["scale"].value;},
+	set: function(value) {this.uniforms["scale"].value = value;}
 }
+			});
 
-DotScreenPass.prototype = Object.create(Pass.prototype);
+		if (center !== undefined)
+		{
+			this.center.copy(center);
+		}
 
-DotScreenPass.prototype.render = function(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
-{
-	this.uniforms["tDiffuse"].value = readBuffer.texture;
-	this.uniforms["tSize"].value.set(readBuffer.width, readBuffer.height);
-
-	this.quad.material = this.material;
-
-	if (this.clear)
-	{
-		renderer.autoClear = true;
-		renderer.autoClearColor = true;
-		renderer.autoClearDepth = true;
-		renderer.autoClearStencil = true;
-	}
-	else
-	{
-		renderer.autoClear = false;
+		this.angle = angle !== undefined ? angle : 0.5;
+		this.scale = scale !== undefined ? scale : 0.8;
 	}
 
-	renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-	renderer.render(this.scene, this.camera);
-};
+	render(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
+	{
+		this.uniforms["tDiffuse"].value = readBuffer.texture;
+		this.uniforms["tSize"].value.set(readBuffer.width, readBuffer.height);
 
-DotScreenPass.prototype.toJSON = function(meta)
-{
-	var data = Pass.prototype.toJSON.call(this, meta);
+		this.quad.material = this.material;
 
-	data.center = this.center.toArray();
-	data.angle = this.angle;
-	data.scale = this.scale;
+		if (this.clear)
+		{
+			renderer.autoClear = true;
+			renderer.autoClearColor = true;
+			renderer.autoClearDepth = true;
+			renderer.autoClearStencil = true;
+		}
+		else
+		{
+			renderer.autoClear = false;
+		}
 
-	return data;
-};
+		renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+		renderer.render(this.scene, this.camera);
+	}
 
+	toJSON(meta)
+	{
+		var data = super.toJSON(meta);
+
+		data.center = this.center.toArray();
+		data.angle = this.angle;
+		data.scale = this.scale;
+
+		return data;
+	}
+}
 
 export {DotScreenPass};

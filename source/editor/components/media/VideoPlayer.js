@@ -8,16 +8,17 @@ import {Media} from "./Media.js";
  * @extends {Component}
  * @param {Component} parent Parent element.
  */
-function VideoPlayer(parent)
+class VideoPlayer extends Media 
 {
-	Media.call(this, parent, "video");
+	constructor(parent) 
+	{
+		super(parent, "video");
 
-	this.media.playbackRate = 1.0;
-	this.media.loop = true;
-	this.media.volume = 0.0;
-	this.media.autoplay = true;
+		this.media.playbackRate = 1.0;
+		this.media.loop = true;
+		this.media.volume = 0.0;
+		this.media.autoplay = true;
+	}
 }
-
-VideoPlayer.prototype = Object.create(Media.prototype);
 
 export {VideoPlayer};

@@ -9,31 +9,33 @@ import {Object3D, Mesh, MeshBasicMaterial} from "three";
  * @param {Object3D} object
  * @param {number} hex Helper color in hexadecimal.
  */
-function WireframeHelper(object, hex) 
+class WireframeHelper extends Mesh 
 {
-	Mesh.call(this, object.geometry, new MeshBasicMaterial(
-		{
-			color: hex !== undefined ? hex : 0xFFFFFF,
-			wireframe: true
-		}));
+	constructor(object, hex) 
+	{
+		super(object.geometry, new MeshBasicMaterial(
+			{
+				color: hex !== undefined ? hex : 0xFFFFFF,
+				wireframe: true
+			}));
 
-	/**
-	 * Object attached to the helper
-	 *
-	 * @attribute object
-	 * @type {Object3D}
-	 */
-	this.object = object;
+		/**
+		 * Object attached to the helper
+		 *
+		 * @attribute object
+		 * @type {Object3D}
+		 */
+		this.object = object;
 	
-	this.matrixAutoUpdate = false;
-	this.update();
+		this.matrixAutoUpdate = false;
+		this.update();
+	}
+
+	update() 
+	{
+		this.geometry = this.object.geometry;
+		this.matrix.copy(this.object.matrixWorld);
+	}
+
 }
-
-WireframeHelper.prototype = Object.create(Mesh.prototype);
-
-WireframeHelper.prototype.update = function()
-{
-	this.geometry = this.object.geometry;
-	this.matrix.copy(this.object.matrixWorld);
-};
 export {WireframeHelper};

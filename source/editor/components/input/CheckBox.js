@@ -8,131 +8,133 @@ import {Component} from "../Component.js";
  * @extends {Component}
  * @param {Component} parent Parent element.
  */
-function CheckBox(parent)
+class CheckBox extends Component 
 {
-	Component.call(this, parent, "div");
-
-	var self = this;
-
-	this.element.style.display = "block";
-	this.element.style.boxSizing = "border-box";
-	this.element.style.cursor = "pointer";
-	this.element.style.backgroundColor = "var(--box-color)";
-	this.element.style.borderRadius = "4px";
-	this.element.onclick = function()
+	constructor(parent) 
 	{
-		self.setValue(!self.value);
-		
-		if (self.onChange !== null)
+		super(parent, "div");
+
+		var self = this;
+
+		this.element.style.display = "block";
+		this.element.style.boxSizing = "border-box";
+		this.element.style.cursor = "pointer";
+		this.element.style.backgroundColor = "var(--box-color)";
+		this.element.style.borderRadius = "4px";
+		this.element.onclick = function()
 		{
-			self.onChange(self.value);
-		}
+			self.setValue(!self.value);
+		
+			if (self.onChange !== null)
+			{
+				self.onChange(self.value);
+			}
+		};
+
+		this.check = document.createElement("img");
+		this.check.style.visibility = "hidden";
+		this.check.style.pointerEvents = "none";
+		this.check.style.position = "absolute";
+		this.check.style.top = "20%";
+		this.check.style.left = "20%";
+		this.check.style.width = "60%";
+		this.check.style.height = "60%";
+		this.check.src = Global.FILE_PATH + "icons/misc/check.png";
+		this.element.appendChild(this.check);
+
+		/**
+		 * Value stored in the checkbox.
+		 *
+		 * @property value
+		 * @type {boolean}
+		 */
+		this.value = false;
+
+		/**
+		 * On change callback function.
+		 *
+		 * @property onChange
+		 * @type {Function}
+		 */
+		this.onChange = null;
+
+		/** 
+		 * If the checkbox is disabled the value cannot be edited.
+		 *
+		 * @attribute disabled
+		 * @type {boolean}
+		 */
+		this.disabled = false;
 	};
 
-	this.check = document.createElement("img");
-	this.check.style.visibility = "hidden";
-	this.check.style.pointerEvents = "none";
-	this.check.style.position = "absolute";
-	this.check.style.top = "20%";
-	this.check.style.left = "20%";
-	this.check.style.width = "60%";
-	this.check.style.height = "60%";
-	this.check.src = Global.FILE_PATH + "icons/misc/check.png";
-	this.element.appendChild(this.check);
-
 	/**
-	 * Value stored in the checkbox.
+	 * Set if element is disabled.
 	 *
-	 * @property value
-	 * @type {boolean}
-	 */
-	this.value = false;
-
-	/**
-	 * On change callback function.
+	 * When disabled the checkbox value cannot be edited.
 	 *
-	 * @property onChange
-	 * @type {Function}
+	 * @method setDisabled
 	 */
-	this.onChange = null;
-
-	/** 
-	 * If the checkbox is disabled the value cannot be edited.
-	 *
-	 * @attribute disabled
-	 * @type {boolean}
-	 */
-	this.disabled = false;
-};
-
-CheckBox.prototype = Object.create(Component.prototype);
-
-/**
- * Set if element is disabled.
- *
- * When disabled the checkbox value cannot be edited.
- *
- * @method setDisabled
- */
-CheckBox.prototype.setDisabled = function(value)
-{
-	this.disabled = value;
+	setDisabled(value) 
+	{
+		this.disabled = value;
 	
-	if (this.disabled === true)
-	{
-		this.element.style.cursor = "initial";
-		this.element.style.pointerEvents = "none";
+		if (this.disabled === true)
+		{
+			this.element.style.cursor = "initial";
+			this.element.style.pointerEvents = "none";
+		}
+		else
+		{
+			this.element.style.cursor = "pointer";
+			this.element.style.pointerEvents = "auto";
+		}
 	}
-	else
+
+	/**
+	 * Set checkbox value.
+	 * 
+	 * @method setValue
+	 * @param {boolean} value
+	 */
+	setValue(value) 
 	{
-		this.element.style.cursor = "pointer";
-		this.element.style.pointerEvents = "auto";
+		this.value = value;
+		this.check.style.visibility = this.value ? "visible" : "hidden";
 	}
-};
 
-/**
- * Set checkbox value.
- * 
- * @method setValue
- * @param {boolean} value
- */
-CheckBox.prototype.setValue = function(value)
-{
-	this.value = value;
-	this.check.style.visibility = this.value ? "visible" : "hidden";
-};
+	/**
+	 * Get checkbox value.
+	 * 
+	 * @method getValue
+	 * @return {boolean} Value from the element.
+	 */
+	getValue() 
+	{
+		return this.value;
+	}
 
-/**
- * Get checkbox value.
- * 
- * @method getValue
- * @return {boolean} Value from the element.
- */
-CheckBox.prototype.getValue = function()
-{
-	return this.value;
-};
+	/**
+	 * Set onchange callback.
+	 * 
+	 * @method setOnChange
+	 * @param {Function} callback
+	 */
+	setOnChange(callback) 
+	{
+		this.onChange = callback;
+	}
 
-/**
- * Set onchange callback.
- * 
- * @method setOnChange
- * @param {Function} callback
- */
-CheckBox.prototype.setOnChange = function(callback)
-{
-	this.onChange = callback;
-};
+	updateVisibility() 
+	{
+		this.element.style.visibility = this.visible ? "visible" : "hidden";
+	}
 
-CheckBox.prototype.updateVisibility = function()
-{
-	this.element.style.visibility = this.visible ? "visible" : "hidden";
-};
+	updateSize() 
+	{
+		this.element.style.width = this.size.y + "px";
+		this.element.style.height = this.size.y + "px";
+	}
 
-CheckBox.prototype.updateSize = function()
-{
-	this.element.style.width = this.size.y + "px";
-	this.element.style.height = this.size.y + "px";
-};
+}
 
 export {CheckBox};

@@ -5,39 +5,43 @@
  *
  * @class VirtualClipboard
  */
-function VirtualClipboard()
+class VirtualClipboard 
 {
+	constructor() 
+	{
 	/**
 	 * Values stored in the virtual clipboard.
 	 *
 	 * @attribute values
 	 * @type {Array}
 	 */
-	this.values = [];
+		this.values = [];
+	}
+
+	/**
+	 * Set data to clipboard
+	 * 
+	 * @param {Object} data Data to insert into the clipboard
+	 * @param {string} id Entry id.
+	 */
+	set(data, id) 
+	{
+		this.values[id] = data;
+		VirtualClipboard.copy(data);
+	}
+
+	/**
+	 * Get data from clipboard
+	 * 
+	 * @param {string} id Entry id.
+	 * @return {Object} Data stored in the clipboard
+	 */
+	get(id) 
+	{
+		return this.values[id];
+	}
+
 }
-
-/**
- * Set data to clipboard
- * 
- * @param {Object} data Data to insert into the clipboard
- * @param {string} id Entry id.
- */
-VirtualClipboard.prototype.set = function(data, id)
-{
-	this.values[id] = data;
-	VirtualClipboard.copy(data);
-};
-
-/**
- * Get data from clipboard
- * 
- * @param {string} id Entry id.
- * @return {Object} Data stored in the clipboard
- */
-VirtualClipboard.prototype.get = function(id)
-{
-	return this.values[id];
-};
 
 VirtualClipboard.copy = function(text)
 {

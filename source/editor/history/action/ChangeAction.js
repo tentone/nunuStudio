@@ -12,43 +12,47 @@ import {Action} from "./Action.js";
  * @param {Object} newValue New value for the object attribute.
  * @param {Object} oldValue Optionally we can pass the old value.
  */
-function ChangeAction(object, attribute, newValue, oldValue)
+class ChangeAction extends Action 
 {
-	Action.call(this);
+	constructor(object, attribute, newValue, oldValue) 
+	{
+		super();
 
-	this.object = object;
-	this.attribute = attribute;
-	this.newValue = newValue;
-	this.oldValue = oldValue !== undefined ? oldValue : ChangeAction.isVetorial(object[attribute]) ? object[attribute].clone() : object[attribute];
+		this.object = object;
+		this.attribute = attribute;
+		this.newValue = newValue;
+		this.oldValue = oldValue !== undefined ? oldValue : ChangeAction.isVetorial(object[attribute]) ? object[attribute].clone() : object[attribute];
+	}
+
+	apply() 
+	{
+		if (ChangeAction.isVetorial(this.object[this.attribute]))
+		{
+			this.object[this.attribute].copy(this.newValue);
+		}
+		else
+		{
+			this.object[this.attribute] = this.newValue;
+		}
+
+		ChangeAction.updateGUI(this.object, this.attribute, this.newValue);
+	}
+
+	revert() 
+	{
+		if (ChangeAction.isVetorial(this.object[this.attribute]))
+		{
+			this.object[this.attribute].copy(this.oldValue);
+		}
+		else
+		{
+			this.object[this.attribute] = this.oldValue;
+		}
+
+		ChangeAction.updateGUI(this.object, this.attribute, this.oldValue);
+	}
+
 }
-
-ChangeAction.prototype.apply = function()
-{
-	if (ChangeAction.isVetorial(this.object[this.attribute]))
-	{
-		this.object[this.attribute].copy(this.newValue);
-	}
-	else
-	{
-		this.object[this.attribute] = this.newValue;
-	}
-
-	ChangeAction.updateGUI(this.object, this.attribute, this.newValue);
-};
-
-ChangeAction.prototype.revert = function()
-{
-	if (ChangeAction.isVetorial(this.object[this.attribute]))
-	{
-		this.object[this.attribute].copy(this.oldValue);
-	}
-	else
-	{
-		this.object[this.attribute] = this.oldValue;
-	}
-
-	ChangeAction.updateGUI(this.object, this.attribute, this.oldValue);
-};
 
 ChangeAction.updateGUI = function(object, attribute, newValue)
 {

@@ -8,34 +8,36 @@ import {Component} from "./Component.js";
  * @extends {Component}
  * @param {Component} parent Parent element.
  */
-function Canvas(parent)
+class Canvas extends Component 
 {
-	Component.call(this, parent, "canvas");
+	constructor(parent) 
+	{
+		super(parent, "canvas");
 
-	this.preventDragEvents();
-}
+		this.preventDragEvents();
+	}
 
-Canvas.prototype = Object.create(Component.prototype);
+	/**
+	 * Get a context from this canvas.
+	 * 
+	 * @method getContext
+	 * @param {string} type Type of context to get "2d", "webgl", etc
+	 * @return {Object} Context obtained from the canvas.
+	 */
+	getContext(type) 
+	{
+		return this.element.getContext(type);
+	}
 
-/**
- * Get a context from this canvas.
- * 
- * @method getContext
- * @param {string} type Type of context to get "2d", "webgl", etc
- * @return {Object} Context obtained from the canvas.
- */
-Canvas.prototype.getContext = function(type)
-{
-	return this.element.getContext(type);
-};
+	updateSize() 
+	{
+		super.updateSize();
 
-Canvas.prototype.updateSize = function()
-{
-	Component.prototype.updateSize.call(this);
-
-	var pixelRatio = Editor.getPixelRatio();
+		var pixelRatio = Editor.getPixelRatio();
 	
-	this.element.width = this.size.x * pixelRatio;
-	this.element.height = this.size.y * pixelRatio;
-};
+		this.element.width = this.size.x * pixelRatio;
+		this.element.height = this.size.y * pixelRatio;
+	}
+
+}
 export {Canvas};

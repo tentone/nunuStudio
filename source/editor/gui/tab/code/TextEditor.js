@@ -9,99 +9,101 @@ import {CodeEditor} from "./CodeEditor.js";
  * @class TextEditor
  * @extends {CodeEditor}
  */
-function TextEditor(parent, closeable, container, index)
+class TextEditor extends CodeEditor 
 {
-	CodeEditor.call(this, parent, closeable, container, index);
-
-	var self = this;
-
-	// Change
-	this.code.on("change", function(cm)
+	constructor(parent, closeable, container, index) 
 	{
-		if (!cm.state.focused)
+		super(parent, closeable, container, index);
+
+		var self = this;
+
+		// Change
+		this.code.on("change", function(cm)
 		{
-			return;
-		}
-
-		self.updateCode();
-	});
-
-	// Key pressed event
-	this.code.on("keypress", function(cm, event)
-	{
-		var typed = String.fromCharCode(event.charCode);
-
-		if (/[\w\.]/.exec(typed))
-		{
-			// If there is no tern sugestion suggest known words
-			if (!cm.state.completionActive || !cm.state.completionActive.widget)
+			if (!cm.state.focused)
 			{
-				CodeMirror.commands.autocomplete(cm, null);
+				return;
 			}
+
+			self.updateCode();
+		});
+
+		// Key pressed event
+		this.code.on("keypress", function(cm, event)
+		{
+			var typed = String.fromCharCode(event.charCode);
+
+			if (/[\w\.]/.exec(typed))
+			{
+			// If there is no tern sugestion suggest known words
+				if (!cm.state.completionActive || !cm.state.completionActive.widget)
+				{
+					CodeMirror.commands.autocomplete(cm, null);
+				}
+			}
+		});
+
+		this.resource = null;
+	}
+
+	updateMetadata() 
+	{
+		this.setName(this.resource.name);
+
+		// If not found close tab
+		if (Editor.program.resources[this.resource.uuid] === undefined)
+		{
+			this.close();
 		}
-	});
-
-	this.resource = null;
-}
-
-TextEditor.prototype = Object.create(CodeEditor.prototype);
-
-TextEditor.prototype.updateMetadata = function()
-{
-	this.setName(this.resource.name);
-
-	// If not found close tab
-	if (Editor.program.resources[this.resource.uuid] === undefined)
-	{
-		this.close();
 	}
-};
 
-TextEditor.prototype.activate = function()
-{
-	CodeEditor.prototype.activate.call(this);
-
-	this.updateCode();
-};
-
-TextEditor.prototype.isAttached = function(resource)
-{
-	return this.resource === resource;
-};
-
-TextEditor.prototype.attach = function(resource)
-{
-	this.resource = resource;
-	this.setText(resource.data);
-
-	if (resource.encoding === "js")
+	activate() 
 	{
-		this.setLanguage("javascript");
+		super.activate();
+
+		this.updateCode();
 	}
-	else if (resource.encoding === "html")
+
+	isAttached(resource) 
 	{
-		this.setLanguage("htmlmixed");
+		return this.resource === resource;
 	}
-	else if (resource.encoding === "css")
+
+	attach(resource) 
 	{
-		this.setLanguage("css");
-	}
-	else
-	{
-		this.setLanguage("");
-	}
+		this.resource = resource;
+		this.setText(resource.data);
+
+		if (resource.encoding === "js")
+		{
+			this.setLanguage("javascript");
+		}
+		else if (resource.encoding === "html")
+		{
+			this.setLanguage("htmlmixed");
+		}
+		else if (resource.encoding === "css")
+		{
+			this.setLanguage("css");
+		}
+		else
+		{
+			this.setLanguage("");
+		}
 	
-	this.updateMetadata();
-	this.updateSettings();
-};
-
-// Update attached script
-TextEditor.prototype.updateCode = function()
-{
-	if (this.resource !== null)
-	{
-		this.resource.data = this.code.getValue();
+		this.updateMetadata();
+		this.updateSettings();
 	}
-};
+
+	// Update attached script
+	updateCode() 
+	{
+		if (this.resource !== null)
+		{
+			this.resource.data = this.code.getValue();
+		}
+	}
+
+}
 
 export {TextEditor};

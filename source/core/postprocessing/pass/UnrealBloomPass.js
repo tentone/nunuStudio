@@ -15,293 +15,295 @@ import {Pass} from "../Pass.js";
  * @param {number} radius Bloom effect radius.
  * @param {number} threshold White point threshold.
  */
-function UnrealBloomPass(strength, radius, threshold)
+class UnrealBloomPass extends Pass
 {
-	Pass.call(this);
-
-	this.type = "UnrealBloom";
-
-	// Render targets for passes
-	this.renderTargetsHorizontal = [];
-	this.renderTargetsVertical = [];
-	this.nMips = 5;
-
-	for (var i = 0; i < this.nMips; i++)
+	constructor(strength, radius, threshold)
 	{
-		var renderTarget = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
-		renderTarget.texture.generateMipmaps = false;
-		this.renderTargetsHorizontal.push(renderTarget);
+		super();
 
-		var renderTarget = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
-		renderTarget.texture.generateMipmaps = false;
-		this.renderTargetsVertical.push(renderTarget);
-	}
+		this.type = "UnrealBloom";
 
-	// Render target for final pass
-	this.renderTargetBright = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
-	this.renderTargetBright.texture.generateMipmaps = false;
+		// Render targets for passes
+		this.renderTargetsHorizontal = [];
+		this.renderTargetsVertical = [];
+		this.nMips = 5;
 
-	// Luminosity high pass material
-	var highPassShader = LuminosityHighPassShader;
-	this.highPassUniforms = UniformsUtils.clone(highPassShader.uniforms);
-	this.materialHighPassFilter = new ShaderMaterial(
+		for (var i = 0; i < this.nMips; i++)
 		{
-			uniforms: this.highPassUniforms,
-			vertexShader: highPassShader.vertexShader,
-			fragmentShader: highPassShader.fragmentShader,
-			defines: {}
-		});
+			var renderTarget = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
+			renderTarget.texture.generateMipmaps = false;
+			this.renderTargetsHorizontal.push(renderTarget);
 
-	// Gaussian Blur material
-	this.separableBlurMaterials = [];
-	var kernelSizeArray = [3, 5, 7, 9, 11];
-	for (var i = 0; i < this.nMips; i++)
-	{
-		this.separableBlurMaterials.push(UnrealBloomPass.getSeperableBlurMaterial(kernelSizeArray[i]));
-		this.separableBlurMaterials[i].uniforms["texSize"].value = new Vector2(0, 0);
-	}
+			var renderTarget = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
+			renderTarget.texture.generateMipmaps = false;
+			this.renderTargetsVertical.push(renderTarget);
+		}
 
-	// Composite material
-	this.compositeMaterial = UnrealBloomPass.getCompositeMaterial(this.nMips);
-	this.compositeMaterial.uniforms["blurTexture1"].value = this.renderTargetsVertical[0].texture;
-	this.compositeMaterial.uniforms["blurTexture2"].value = this.renderTargetsVertical[1].texture;
-	this.compositeMaterial.uniforms["blurTexture3"].value = this.renderTargetsVertical[2].texture;
-	this.compositeMaterial.uniforms["blurTexture4"].value = this.renderTargetsVertical[3].texture;
-	this.compositeMaterial.uniforms["blurTexture5"].value = this.renderTargetsVertical[4].texture;
+		// Render target for final pass
+		this.renderTargetBright = new WebGLRenderTarget(0, 0, Pass.RGBALinear);
+		this.renderTargetBright.texture.generateMipmaps = false;
 
-	// Configuration parameters
-	this.highPassUniforms["luminosityThreshold"].value = threshold !== undefined ? threshold : 0.7;
-	this.highPassUniforms["smoothWidth"].value = 0.01;
-	this.compositeMaterial.uniforms["bloomStrength"].value = strength !== undefined ? strength : 0.8;
-	this.compositeMaterial.uniforms["bloomRadius"].value = radius !== undefined ? radius : 0.3;
-	this.compositeMaterial.uniforms["bloomFactors"].value = [1.0, 0.8, 0.6, 0.4, 0.2];
-	this.compositeMaterial.uniforms["bloomTintColors"].value = [new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1)];
-	this.compositeMaterial.needsUpdate = true;
+		// Luminosity high pass material
+		var highPassShader = LuminosityHighPassShader;
+		this.highPassUniforms = UniformsUtils.clone(highPassShader.uniforms);
+		this.materialHighPassFilter = new ShaderMaterial(
+			{
+				uniforms: this.highPassUniforms,
+				vertexShader: highPassShader.vertexShader,
+				fragmentShader: highPassShader.fragmentShader,
+				defines: {}
+			});
 
-	// Copy material
-	this.copyUniforms = UniformsUtils.clone(CopyShader.uniforms);
-	this.copyUniforms["opacity"].value = 1.0;
-	this.materialCopy = new ShaderMaterial(
+		// Gaussian Blur material
+		this.separableBlurMaterials = [];
+		var kernelSizeArray = [3, 5, 7, 9, 11];
+		for (var i = 0; i < this.nMips; i++)
 		{
-			uniforms: this.copyUniforms,
-			vertexShader: CopyShader.vertexShader,
-			fragmentShader: CopyShader.fragmentShader,
-			blending: AdditiveBlending,
-			depthTest: false,
-			depthWrite: false,
-			transparent: true
-		});
+			this.separableBlurMaterials.push(UnrealBloomPass.getSeperableBlurMaterial(kernelSizeArray[i]));
+			this.separableBlurMaterials[i].uniforms["texSize"].value = new Vector2(0, 0);
+		}
 
-	// Quad scene
-	this.createQuadScene();
-	this.basic = new MeshBasicMaterial();
+		// Composite material
+		this.compositeMaterial = UnrealBloomPass.getCompositeMaterial(this.nMips);
+		this.compositeMaterial.uniforms["blurTexture1"].value = this.renderTargetsVertical[0].texture;
+		this.compositeMaterial.uniforms["blurTexture2"].value = this.renderTargetsVertical[1].texture;
+		this.compositeMaterial.uniforms["blurTexture3"].value = this.renderTargetsVertical[2].texture;
+		this.compositeMaterial.uniforms["blurTexture4"].value = this.renderTargetsVertical[3].texture;
+		this.compositeMaterial.uniforms["blurTexture5"].value = this.renderTargetsVertical[4].texture;
 
-	// Setters and getters for uniforms
-	Object.defineProperties(this,
-		{
-		/**
-		 * Scales the color of the whole bloom effect.
-		 *
-		 * @property strength
-		 * @type {number}
-		 */
-			strength:
+		// Configuration parameters
+		this.highPassUniforms["luminosityThreshold"].value = threshold !== undefined ? threshold : 0.7;
+		this.highPassUniforms["smoothWidth"].value = 0.01;
+		this.compositeMaterial.uniforms["bloomStrength"].value = strength !== undefined ? strength : 0.8;
+		this.compositeMaterial.uniforms["bloomRadius"].value = radius !== undefined ? radius : 0.3;
+		this.compositeMaterial.uniforms["bloomFactors"].value = [1.0, 0.8, 0.6, 0.4, 0.2];
+		this.compositeMaterial.uniforms["bloomTintColors"].value = [new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1)];
+		this.compositeMaterial.needsUpdate = true;
+
+		// Copy material
+		this.copyUniforms = UniformsUtils.clone(CopyShader.uniforms);
+		this.copyUniforms["opacity"].value = 1.0;
+		this.materialCopy = new ShaderMaterial(
+			{
+				uniforms: this.copyUniforms,
+				vertexShader: CopyShader.vertexShader,
+				fragmentShader: CopyShader.fragmentShader,
+				blending: AdditiveBlending,
+				depthTest: false,
+				depthWrite: false,
+				transparent: true
+			});
+
+		// Quad scene
+		this.createQuadScene();
+		this.basic = new MeshBasicMaterial();
+
+		// Setters and getters for uniforms
+		Object.defineProperties(this,
+			{
+				/**
+				 * Scales the color of the whole bloom effect.
+				 *
+				 * @property strength
+				 * @type {number}
+				 */
+				strength:
 		{
 			get: function() {return this.compositeMaterial.uniforms["bloomStrength"].value;},
 			set: function(value) {this.compositeMaterial.uniforms["bloomStrength"].value = value;}
 		},
 
-			/**
-			 * Bloom effect radius.
-			 *
-			 * @property radius
-			 * @type {number}
-			 */
-			radius:
+				/**
+				 * Bloom effect radius.
+				 *
+				 * @property radius
+				 * @type {number}
+				 */
+				radius:
 		{
 			get: function() {return this.compositeMaterial.uniforms["bloomRadius"].value;},
 			set: function(value) {this.compositeMaterial.uniforms["bloomRadius"].value = value;}
 		},
 
-			/**
-			 * Defines how many luminance units a color needs to have to affect bloom. In addition to the threshold, there is a linear part (one unit wide) where the color only partly affects the bloom.
-			 *
-			 * To have all scene colors contributing to the bloom, a volume of -1 needs to be used.
-			 *
-			 * @property threshold
-			 * @type {number}
-			 */
-			threshold:
+				/**
+				 * Defines how many luminance units a color needs to have to affect bloom. In addition to the threshold, there is a linear part (one unit wide) where the color only partly affects the bloom.
+				 *
+				 * To have all scene colors contributing to the bloom, a volume of -1 needs to be used.
+				 *
+				 * @property threshold
+				 * @type {number}
+				 */
+				threshold:
 		{
 			get: function() {return this.highPassUniforms["luminosityThreshold"].value;},
 			set: function(value) {this.highPassUniforms["luminosityThreshold"].value;}
 		},
 
-			/**
-			 * Smooth factor.
-			 *
-			 * @property smooth
-			 * @type {number}
-			 */
-			smooth:
+				/**
+				 * Smooth factor.
+				 *
+				 * @property smooth
+				 * @type {number}
+				 */
+				smooth:
 		{
 			get: function() {return this.highPassUniforms["smoothWidth"].value;},
 			set: function(value) {this.highPassUniforms["smoothWidth"].value;}
 		},
 
-			/**
-			 * The size in percent of the screen width. Is clamped by some number. If you need a larger number, use the next lower resolution blur instead (higher number).
-			 *
-			 * @property bloomFactors
-			 * @type {Array}
-			 */
-			bloomFactors:
+				/**
+				 * The size in percent of the screen width. Is clamped by some number. If you need a larger number, use the next lower resolution blur instead (higher number).
+				 *
+				 * @property bloomFactors
+				 * @type {Array}
+				 */
+				bloomFactors:
 		{
 			get: function() {return this.compositeMaterial.uniforms["bloomFactors"].value;},
 			set: function(value) {this.compositeMaterial.uniforms["bloomFactors"].value;}
 		},
 
-			/**
-			 * Modifies the brightness and color of each bloom. Using a black color will not make this pass faster but that can be done.
-			 *
-			 * @property bloomTintColors
-			 * @type {Array}
-			 */
-			bloomTintColors:
+				/**
+				 * Modifies the brightness and color of each bloom. Using a black color will not make this pass faster but that can be done.
+				 *
+				 * @property bloomTintColors
+				 * @type {Array}
+				 */
+				bloomTintColors:
 		{
 			get: function() {return this.compositeMaterial.uniforms["bloomTintColors"].value;},
 			set: function(value) {this.compositeMaterial.uniforms["bloomTintColors"].value = value;}
 		}
-		});
+			});
+	}
+
+	dispose()
+	{
+		for (var i = 0; i < this.renderTargetsHorizontal.length; i++)
+		{
+			this.renderTargetsHorizontal[i].dispose();
+		}
+		for (var i = 0; i < this.renderTargetsVertical.length; i++)
+		{
+			this.renderTargetsVertical[i].dispose();
+		}
+		this.renderTargetBright.dispose();
+	}
+
+	setSize(width, height)
+	{
+		var resx = Math.round(width / 2);
+		var resy = Math.round(height / 2);
+
+		this.renderTargetBright.setSize(resx, resy);
+
+		for (var i = 0; i < this.nMips; i++)
+		{
+			this.renderTargetsHorizontal[i].setSize(resx, resy);
+			this.renderTargetsVertical[i].setSize(resx, resy);
+			this.separableBlurMaterials[i].uniforms["texSize"].value.set(resx, resy);
+
+			resx = Math.round(resx / 2);
+			resy = Math.round(resy / 2);
+		}
+	}
+
+	render(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
+	{
+		renderer.autoClear = false;
+		renderer.setClearColor(new Color(0, 0, 0), 0);
+
+		if (maskActive)
+		{
+			renderer.context.disable(renderer.context.STENCIL_TEST);
+		}
+
+		// Clear screen
+		if (this.renderToScreen)
+		{
+			this.quad.material = this.basic;
+			this.basic.map = readBuffer.texture;
+
+			renderer.setRenderTarget(null);
+			renderer.clear();
+			renderer.render(this.scene, this.camera);
+		}
+
+		// Extract Bright Areas
+		this.highPassUniforms["tDiffuse"].value = readBuffer.texture;
+		this.quad.material = this.materialHighPassFilter;
+		renderer.setRenderTarget(this.renderTargetBright);
+		renderer.clear();
+		renderer.render(this.scene, this.camera);
+
+		// Blur All the mips progressively
+		var inputRenderTarget = this.renderTargetBright;
+		for (var i = 0; i < this.nMips; i++)
+		{
+			this.quad.material = this.separableBlurMaterials[i];
+
+			this.separableBlurMaterials[i].uniforms["colorTexture"].value = inputRenderTarget.texture;
+			this.separableBlurMaterials[i].uniforms["direction"].value = UnrealBloomPass.BlurDirectionX;
+
+			renderer.setRenderTarget(this.renderTargetsHorizontal[i]);
+			renderer.clear();
+			renderer.render(this.scene, this.camera);
+
+			this.separableBlurMaterials[i].uniforms["colorTexture"].value = this.renderTargetsHorizontal[i].texture;
+			this.separableBlurMaterials[i].uniforms["direction"].value = UnrealBloomPass.BlurDirectionY;
+
+			renderer.setRenderTarget(this.renderTargetsVertical[i]);
+			renderer.clear();
+			renderer.render(this.scene, this.camera);
+
+			inputRenderTarget = this.renderTargetsVertical[i];
+		}
+
+		// Composite All the mips
+		this.quad.material = this.compositeMaterial;
+		renderer.setRenderTarget(this.renderTargetsHorizontal[0]);
+		renderer.render(this.scene, this.camera);
+
+		// Blend it additively over the input texture
+		this.quad.material = this.materialCopy;
+		this.copyUniforms["tDiffuse"].value = this.renderTargetsHorizontal[0].texture;
+
+		if (maskActive)
+		{
+			renderer.context.enable(renderer.context.STENCIL_TEST);
+		}
+
+		renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
+		renderer.render(this.scene, this.camera);
+	}
+
+	/**
+	 * Serialize this effect composer to JSON.
+	 *
+	 * @method toJSON
+	 */
+	toJSON(meta)
+	{
+		var data = Pass.prototype.toJSON.call(this, meta);
+
+		data.strength = this.strength;
+		data.radius = this.radius;
+		data.threshold = this.threshold;
+		data.bloomFactors = this.bloomFactors;
+
+		data.bloomTintColors = [];
+		for (var i = 0; i < this.bloomTintColors.length; i++)
+		{
+			data.bloomTintColors.push(this.bloomTintColors[i].toArray());
+		}
+
+		return data;
+	}
 }
 
-UnrealBloomPass.prototype = Object.create(Pass.prototype);
 
 UnrealBloomPass.BlurDirectionX = new Vector2(1.0, 0.0);
 UnrealBloomPass.BlurDirectionY = new Vector2(0.0, 1.0);
-
-UnrealBloomPass.prototype.dispose = function()
-{
-	for (var i = 0; i < this.renderTargetsHorizontal.length; i++)
-	{
-		this.renderTargetsHorizontal[i].dispose();
-	}
-	for (var i = 0; i < this.renderTargetsVertical.length; i++)
-	{
-		this.renderTargetsVertical[i].dispose();
-	}
-	this.renderTargetBright.dispose();
-};
-
-UnrealBloomPass.prototype.setSize = function(width, height)
-{
-	var resx = Math.round(width / 2);
-	var resy = Math.round(height / 2);
-
-	this.renderTargetBright.setSize(resx, resy);
-
-	for (var i = 0; i < this.nMips; i++)
-	{
-		this.renderTargetsHorizontal[i].setSize(resx, resy);
-		this.renderTargetsVertical[i].setSize(resx, resy);
-		this.separableBlurMaterials[i].uniforms["texSize"].value.set(resx, resy);
-
-		resx = Math.round(resx / 2);
-		resy = Math.round(resy / 2);
-	}
-};
-
-UnrealBloomPass.prototype.render = function(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
-{
-	renderer.autoClear = false;
-	renderer.setClearColor(new Color(0, 0, 0), 0);
-
-	if (maskActive)
-	{
-		renderer.context.disable(renderer.context.STENCIL_TEST);
-	}
-
-	// Clear screen
-	if (this.renderToScreen)
-	{
-		this.quad.material = this.basic;
-		this.basic.map = readBuffer.texture;
-
-		renderer.setRenderTarget(null);
-		renderer.clear();
-		renderer.render(this.scene, this.camera);
-	}
-
-	// Extract Bright Areas
-	this.highPassUniforms["tDiffuse"].value = readBuffer.texture;
-	this.quad.material = this.materialHighPassFilter;
-	renderer.setRenderTarget(this.renderTargetBright);
-	renderer.clear();
-	renderer.render(this.scene, this.camera);
-
-	// Blur All the mips progressively
-	var inputRenderTarget = this.renderTargetBright;
-	for (var i = 0; i < this.nMips; i++)
-	{
-		this.quad.material = this.separableBlurMaterials[i];
-
-		this.separableBlurMaterials[i].uniforms["colorTexture"].value = inputRenderTarget.texture;
-		this.separableBlurMaterials[i].uniforms["direction"].value = UnrealBloomPass.BlurDirectionX;
-
-		renderer.setRenderTarget(this.renderTargetsHorizontal[i]);
-		renderer.clear();
-		renderer.render(this.scene, this.camera);
-
-		this.separableBlurMaterials[i].uniforms["colorTexture"].value = this.renderTargetsHorizontal[i].texture;
-		this.separableBlurMaterials[i].uniforms["direction"].value = UnrealBloomPass.BlurDirectionY;
-
-		renderer.setRenderTarget(this.renderTargetsVertical[i]);
-		renderer.clear();
-		renderer.render(this.scene, this.camera);
-
-		inputRenderTarget = this.renderTargetsVertical[i];
-	}
-
-	// Composite All the mips
-	this.quad.material = this.compositeMaterial;
-	renderer.setRenderTarget(this.renderTargetsHorizontal[0]);
-	renderer.render(this.scene, this.camera);
-
-	// Blend it additively over the input texture
-	this.quad.material = this.materialCopy;
-	this.copyUniforms["tDiffuse"].value = this.renderTargetsHorizontal[0].texture;
-
-	if (maskActive)
-	{
-		renderer.context.enable(renderer.context.STENCIL_TEST);
-	}
-
-	renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
-	renderer.render(this.scene, this.camera);
-};
-
-/**
- * Serialize this effect composer to JSON.
- *
- * @method toJSON
- */
-UnrealBloomPass.prototype.toJSON = function(meta)
-{
-	var data = Pass.prototype.toJSON.call(this, meta);
-
-	data.strength = this.strength;
-	data.radius = this.radius;
-	data.threshold = this.threshold;
-	data.bloomFactors = this.bloomFactors;
-
-	data.bloomTintColors = [];
-	for (var i = 0; i < this.bloomTintColors.length; i++)
-	{
-		data.bloomTintColors.push(this.bloomTintColors[i].toArray());
-	}
-
-	return data;
-};
 
 UnrealBloomPass.getSeperableBlurMaterial = function(kernelRadius)
 {

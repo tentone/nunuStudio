@@ -1,34 +1,36 @@
-import {Mesh, PlaneBufferGeometry, MeshBasicMaterial, DoubleSide} from "three";
+import {Mesh, PlaneGeometry, MeshBasicMaterial, DoubleSide} from "three";
 
 /**
  * Helper to visualizer rect aread lights.
  *
  * @class RectAreaLightHelper
  */
-function RectAreaLightHelper(object) 
+class RectAreaLightHelper extends Mesh 
 {
-	Mesh.call(this, new PlaneBufferGeometry(1, 1), new MeshBasicMaterial({side: DoubleSide}));
+	constructor(object) 
+	{
+		super(new PlaneGeometry(1, 1), new MeshBasicMaterial({side: DoubleSide}));
 
-	/**
-	 * Object attached to the helper
-	 *
-	 * @attribute object
-	 * @type {Object3D}
-	 */
-	this.object = object;
+		/**
+		 * Object attached to the helper
+		 *
+		 * @attribute object
+		 * @type {Object3D}
+		 */
+		this.object = object;
 
-	this.update();
+		this.update();
+	}
+
+	update() 
+	{
+		this.material.color.copy(this.object.color).multiplyScalar(this.object.intensity);
+
+		this.object.getWorldPosition(this.position);
+		this.object.getWorldQuaternion(this.quaternion);
+
+		this.scale.set(this.object.width, this.object.height, 1);
+	}
+
 }
-
-RectAreaLightHelper.prototype = Object.create(Mesh.prototype);
-
-RectAreaLightHelper.prototype.update = function()
-{
-	this.material.color.copy(this.object.color).multiplyScalar(this.object.intensity);
-
-	this.object.getWorldPosition(this.position);
-	this.object.getWorldQuaternion(this.quaternion);
-
-	this.scale.set(this.object.width, this.object.height, 1);
-};
 export {RectAreaLightHelper};

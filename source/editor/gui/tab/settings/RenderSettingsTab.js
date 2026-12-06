@@ -6,56 +6,58 @@ import {TabComponent} from "../../../components/tabs/TabComponent.js";
 import {TableForm} from "../../../components/TableForm.js";
 import {CheckBox} from "../../../components/input/CheckBox.js";
 
-function RenderSettingsTab(parent, closeable, container, index)
+class RenderSettingsTab extends TabComponent 
 {
-	TabComponent.call(this, parent, closeable, container, index, Locale.render, Global.FILE_PATH + "icons/misc/particles.png");
-
-	this.element.style.overflow = "auto";
-
-	var self = this;
-
-	this.form = new TableForm(this);
-	this.form.setAutoSize(false);
-	this.form.defaultTextWidth = 125;
-
-	// Renderer settings
-	this.form.addText("Renderer Quality");
-	this.form.nextRow();
-
-	// Use project settings
-	this.form.addText("Follow project").setAltText("If checked the project rendering settings will be used, its better to preview the final result.");
-	this.followProject = new CheckBox(this.form);
-	this.followProject.size.set(18, 18);
-	this.followProject.setOnChange(function()
+	constructor(parent, closeable, container, index) 
 	{
-		Editor.settings.render.followProject = self.followProject.getValue();
-	});
-	this.form.add(this.followProject);
-	this.form.nextRow();
+		super(parent, closeable, container, index, Locale.render, Global.FILE_PATH + "icons/misc/particles.png");
 
-	// Space
-	this.form.addText("");
-	this.form.nextRow();
+		this.element.style.overflow = "auto";
 
-	// Editor rendering quality
-	this.form.addText("Editor Rendering Quality");
-	this.form.nextRow();
-	this.rendererConfiguration = new RendererConfigurationFormSnippet(this.form, Editor.settings.render);
-}
+		var self = this;
 
-RenderSettingsTab.prototype = Object.create(TabComponent.prototype);
+		this.form = new TableForm(this);
+		this.form.setAutoSize(false);
+		this.form.defaultTextWidth = 125;
 
-RenderSettingsTab.prototype.activate = function()
-{
-	this.followProject.setValue(Editor.settings.render.followProject);
-	this.rendererConfiguration.attach(Editor.settings.render);
-};
+		// Renderer settings
+		this.form.addText("Renderer Quality");
+		this.form.nextRow();
 
-RenderSettingsTab.prototype.updateSize = function()
-{
-	TabComponent.prototype.updateSize.call(this);
+		// Use project settings
+		this.form.addText("Follow project").setAltText("If checked the project rendering settings will be used, its better to preview the final result.");
+		this.followProject = new CheckBox(this.form);
+		this.followProject.size.set(18, 18);
+		this.followProject.setOnChange(function()
+		{
+			Editor.settings.render.followProject = self.followProject.getValue();
+		});
+		this.form.add(this.followProject);
+		this.form.nextRow();
+
+		// Space
+		this.form.addText("");
+		this.form.nextRow();
+
+		// Editor rendering quality
+		this.form.addText("Editor Rendering Quality");
+		this.form.nextRow();
+		this.rendererConfiguration = new RendererConfigurationFormSnippet(this.form, Editor.settings.render);
+	}
+
+	activate() 
+	{
+		this.followProject.setValue(Editor.settings.render.followProject);
+		this.rendererConfiguration.attach(Editor.settings.render);
+	}
+
+	updateSize() 
+	{
+		super.updateSize();
 	
-	this.form.size.copy(this.size);
-	this.form.updateInterface();
-};
+		this.form.size.copy(this.size);
+		this.form.updateInterface();
+	}
+
+}
 export {RenderSettingsTab};

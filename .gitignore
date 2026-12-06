@@ -1,6 +1,7 @@
 *.db
 *.log
 package-lock.json
+/bun.lock
 node_modules/
 nwjs/
 .DS_Store
@@ -21,3 +22,10 @@ temp/
 .idea/
 
 dist/
+
+# Test outputs
+test/.cache/
+test/.results/
+test/.report/
+# Reference screenshots, rendered locally with npm run test:baseline
+test/e2e/screenshots/

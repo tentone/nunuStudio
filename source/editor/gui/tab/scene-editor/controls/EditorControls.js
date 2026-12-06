@@ -8,78 +8,80 @@ import {Keyboard} from "../../../../../core/input/Keyboard.js";
  * @class EditorControls
  * @extends {Group}
  */
-function EditorControls()
+class EditorControls extends Group 
 {
-	Group.call(this);
+	constructor() 
+	{
+		super();
+
+		/**
+		 * Camera object attached to this controls.
+		 *
+		 * @property camera
+		 * @type {Object3D}
+		 */
+		this.camera = null;
+	}
 
 	/**
-	 * Camera object attached to this controls.
+	 * Attach a camera to this controls object.
 	 *
-	 * @property camera
-	 * @type {Object3D}
+	 * @method attach
+	 * @param {Camera} camera
 	 */
-	this.camera = null;
-}
-
-EditorControls.prototype = Object.create(Group.prototype);
-
-/**
- * Attach a camera to this controls object.
- *
- * @method attach
- * @param {Camera} camera
- */
-EditorControls.prototype.attach = function(camera)
-{
-	while (this.children.length > 0)
+	attach(camera) 
 	{
-		this.remove(this.children[0]);
+		while (this.children.length > 0)
+		{
+			this.remove(this.children[0]);
+		}
+		this.add(camera);
+
+		this.camera = camera;
+		this.updateControls();
 	}
-	this.add(camera);
 
-	this.camera = camera;
-	this.updateControls();
-};
+	/**
+	 * Reset the controls to its original position.
+	 * 
+	 * @method reset
+	 */
+	reset() {}
 
-/**
- * Reset the controls to its original position.
- * 
- * @method reset
- */
-EditorControls.prototype.reset = function() {};
+	/** 
+	 * Focus camera on a object.
+	 * 
+	 * @method focusObject
+	 * @param {Object3D} object Object to point camera at.
+	 */
+	focusObject() {}
 
-/** 
- * Focus camera on a object.
- * 
- * @method focusObject
- * @param {Object3D} object Object to point camera at.
- */
-EditorControls.prototype.focusObject = function() {};
+	/** 
+	 * Set controls orientation, using orientation code form OrientationCube 
+	 *
+	 * @method setOrientation
+	 */
+	setOrientation() {}
 
-/** 
- * Set controls orientation, using orientation code form OrientationCube 
- *
- * @method setOrientation
- */
-EditorControls.prototype.setOrientation = function() {};
+	/**
+	 * Update the orbit controls position, the keyboard movement should be optional.
+	 * 
+	 * @method update
+	 * @param {Mouse} mouse
+	 * @param {Keyboard} keyboard
+	 * @param {number} delta Time passed after from the last update.
+	 */
+	update() {}
 
-/**
- * Update the orbit controls position, the keyboard movement should be optional.
- * 
- * @method update
- * @param {Mouse} mouse
- * @param {Keyboard} keyboard
- * @param {number} delta Time passed after from the last update.
- */
-EditorControls.prototype.update = function() {};
+	/**
+	 * Update controls position and rotation.
+	 *
+	 * Should be called if some of its properties are changed manually.
+	 * 
+	 * @method updateControls
+	 */
+	updateControls() {}
 
-/**
- * Update controls position and rotation.
- *
- * Should be called if some of its properties are changed manually.
- * 
- * @method updateControls
- */
-EditorControls.prototype.updateControls = function() {};
+}
 
 export {EditorControls};

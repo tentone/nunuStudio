@@ -13,33 +13,37 @@ import {RemoveResourceAction} from "./RemoveResourceAction.js";
  * @param {ResourceManager} manager Manager to insert the resource into.
  * @param {string} category Category of the resource.
  */
-function AddResourceAction(resource, manager, category)
+class AddResourceAction extends Action 
 {
-	Action.call(this);
-	
-	this.resource = resource;
-	this.manager = manager;
-	this.category = category;
-}
-
-AddResourceAction.prototype.apply = function()
-{
-	ResourceCrawler.addResource(this.manager, this.resource, this.category);
-	
-	AddResourceAction.updateGUI();
-};
-
-AddResourceAction.prototype.revert = function()
-{
-	ResourceCrawler.removeResource(this.manager, this.resource, this.category);
-
-	if (this.resource.dispose !== undefined)
+	constructor(resource, manager, category) 
 	{
-		this.resource.dispose();
+		super();
+	
+		this.resource = resource;
+		this.manager = manager;
+		this.category = category;
 	}
 
-	RemoveResourceAction.updateGUI();
-};
+	apply() 
+	{
+		ResourceCrawler.addResource(this.manager, this.resource, this.category);
+	
+		AddResourceAction.updateGUI();
+	}
+
+	revert() 
+	{
+		ResourceCrawler.removeResource(this.manager, this.resource, this.category);
+
+		if (this.resource.dispose !== undefined)
+		{
+			this.resource.dispose();
+		}
+
+		RemoveResourceAction.updateGUI();
+	}
+
+}
 
 AddResourceAction.updateGUI = function()
 {

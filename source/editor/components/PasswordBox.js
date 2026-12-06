@@ -8,13 +8,14 @@ import {Component} from "./Component.js";
  * @extends {TextBox}
  * @param {Component} parent Parent element.
  */
-function PasswordBox(parent)
+class PasswordBox extends TextBox 
 {
-	TextBox.call(this, parent);
+	constructor(parent) 
+	{
+		super(parent);
 
-	this.element.type = "password";
+		this.element.type = "password";
+	}
 }
-
-PasswordBox.prototype = Object.create(TextBox.prototype);
 
 export {PasswordBox};

@@ -7,13 +7,14 @@ import {Component} from "./Component.js";
  * @extends {Component}
  * @param {Component} parent Parent element.
  */
-function Division(parent)
+class Division extends Component 
 {
-	Component.call(this, parent, "div");
+	constructor(parent) 
+	{
+		super(parent, "div");
 
-	this.element.style.overflow = "visible";
+		this.element.style.overflow = "visible";
+	}
 }
-
-Division.prototype = Object.create(Component.prototype);
 
 export {Division};

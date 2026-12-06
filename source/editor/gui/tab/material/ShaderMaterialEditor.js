@@ -16,299 +16,303 @@ import {CheckBox} from "../../../components/input/CheckBox.js";
 import {DualDivision} from "../../../components/containers/DualDivision.js";
 import {DualContainer} from "../../../components/containers/DualContainer.js";
 import {MaterialEditor} from "./MaterialEditor.js";
+import {LightConverter} from "../../../../core/utils/LightConverter.js";
 
-
-function ShaderMaterialEditor(parent, closeable, container, index)
+class ShaderMaterialEditor extends MaterialEditor 
 {
-	TabComponent.call(this, parent, closeable, container, index, Locale.material, Global.FILE_PATH + "icons/misc/material.png");
-
-	var self = this;
-
-	// Preview configuration
-	this.previewForm = new TableForm();
-	this.previewForm.setAutoSize(false);
-	this.previewForm.addText(Locale.configuration);
-	this.previewForm.nextRow();
-	
-	// Canvas
-	this.canvas = new RendererCanvas();
-	this.canvas.setOnResize(function(x, y)
+	constructor(parent, closeable, container, index) 
 	{
-		self.camera.aspect = x / y;
-		self.camera.updateProjectionMatrix();
-	});
+	// static-check: allow-no-super (built without calling super(), keeping the original ES5 semantics)
+		var self = Reflect.construct(TabComponent, [parent, closeable, container, index, Locale.material, Global.FILE_PATH + "icons/misc/material.png"], new.target);
 
-	// Mouse
-	this.mouse = new Mouse(window, true);
-	this.mouse.setCanvas(this.canvas.element);
 
-	// Preview division
-	this.preview = new DualContainer();
-	this.preview.orientation = DualDivision.VERTICAL;
-	this.preview.tabPosition = 0.8;
-	this.preview.tabPositionMin = 0.05;
-	this.preview.tabPositionMax = 0.95;
-	this.preview.attachA(this.canvas);
-	this.preview.attachB(this.previewForm);
-
-	// Tab container
-	this.tab = new TabGroup();
-	this.tab.element.style.backgroundColor = "var(--bar-color)";
-	this.tab.buttonSize.set(150, 25);
-
-	// Main container
-	this.main = new DualContainer(this);
-	this.main.tabPosition = 0.5;
-	this.main.tabPositionMin = 0.05;
-	this.main.tabPositionMax = 0.95;
-	this.main.attachA(this.preview);
-	this.main.attachB(this.tab);
-
-	// Material UI File element
-	this.asset = null;
-
-	// Attached material
-	this.material = null;
-
-	// Material camera
-	this.camera = new PerspectiveCamera(80, this.canvas.size.x/this.canvas.size.y);
-	this.camera.position.set(0, 0, 2.5);
+		// Preview configuration
+		self.previewForm = new TableForm();
+		self.previewForm.setAutoSize(false);
+		self.previewForm.addText(Locale.configuration);
+		self.previewForm.nextRow();
 	
-	// Scene
-	this.scene = new Scene();
-	
-	// Interactive object
-	this.interactive = new Object3D();
-	this.scene.add(this.interactive);
-	
-	// Scene
-	this.sky = new Sky();
-	this.sky.visible = false;
-	this.scene.add(this.sky);
+		// Canvas
+		self.canvas = new RendererCanvas();
+		self.canvas.setOnResize(function(x, y)
+		{
+			self.camera.aspect = x / y;
+			self.camera.updateProjectionMatrix();
+		});
 
-	this.pointLight = new PointLight(0x777777);
-	this.pointLight.position.set(-3, 0, 3);
-	this.pointLight.visible = false;
-	this.scene.add(this.pointLight);
-	
-	this.ambientLight = new AmbientLight(0x555555);
-	this.ambientLight.visible = false;
-	this.scene.add(this.ambientLight);
+		// Mouse
+		self.mouse = new Mouse(window, true);
+		self.mouse.setCanvas(self.canvas.element);
 
-	// Mesh
-	this.mesh = new Mesh(MaterialEditor.geometries[0][1], null);
-	this.interactive.add(this.mesh);
+		// Preview division
+		self.preview = new DualContainer();
+		self.preview.orientation = DualDivision.VERTICAL;
+		self.preview.tabPosition = 0.8;
+		self.preview.tabPositionMin = 0.05;
+		self.preview.tabPositionMax = 0.95;
+		self.preview.attachA(self.canvas);
+		self.preview.attachB(self.previewForm);
+
+		// Tab container
+		self.tab = new TabGroup();
+		self.tab.element.style.backgroundColor = "var(--bar-color)";
+		self.tab.buttonSize.set(150, 25);
+
+		// Main container
+		self.main = new DualContainer(self);
+		self.main.tabPosition = 0.5;
+		self.main.tabPositionMin = 0.05;
+		self.main.tabPositionMax = 0.95;
+		self.main.attachA(self.preview);
+		self.main.attachB(self.tab);
+
+		// Material UI File element
+		self.asset = null;
+
+		// Attached material
+		self.material = null;
+
+		// Material camera
+		self.camera = new PerspectiveCamera(80, self.canvas.size.x/self.canvas.size.y);
+		self.camera.position.set(0, 0, 2.5);
 	
-	// Test model
-	this.previewForm.addText(Locale.geometry);
-	this.testModel = new DropdownList(this.previewForm);
-	this.testModel.size.set(100, 18);
-	for (var i = 0; i < MaterialEditor.geometries.length; i++)
-	{
-		this.testModel.addValue(MaterialEditor.geometries[i][0], i);
+		// Scene
+		self.scene = new Scene();
+	
+		// Interactive object
+		self.interactive = new Object3D();
+		self.scene.add(self.interactive);
+	
+		// Scene
+		self.sky = new Sky();
+		self.sky.visible = false;
+		self.scene.add(self.sky);
+
+		self.pointLight = LightConverter.fromLegacy(new PointLight(0x777777));
+		self.pointLight.position.set(-3, 0, 3);
+		self.pointLight.visible = false;
+		self.scene.add(self.pointLight);
+	
+		self.ambientLight = LightConverter.fromLegacy(new AmbientLight(0x555555));
+		self.ambientLight.visible = false;
+		self.scene.add(self.ambientLight);
+
+		// Mesh
+		self.mesh = new Mesh(MaterialEditor.geometries[0][1], null);
+		self.interactive.add(self.mesh);
+	
+		// Test model
+		self.previewForm.addText(Locale.geometry);
+		self.testModel = new DropdownList(self.previewForm);
+		self.testModel.size.set(100, 18);
+		for (var i = 0; i < MaterialEditor.geometries.length; i++)
+		{
+			self.testModel.addValue(MaterialEditor.geometries[i][0], i);
+		}
+		self.testModel.setOnChange(function()
+		{
+			var value = self.testModel.getSelectedIndex();
+			self.mesh.geometry = MaterialEditor.geometries[value][1];
+		});
+		self.previewForm.add(self.testModel);
+		self.previewForm.nextRow();
+
+		// Sky
+		self.previewForm.addText(Locale.sky);
+		self.skyEnabled = new CheckBox(self.previewForm);
+		self.skyEnabled.size.set(18, 18);
+		self.skyEnabled.setValue(self.sky.visible);
+		self.skyEnabled.setOnChange(function()
+		{
+			self.sky.visible = self.skyEnabled.getValue();
+		});
+		self.previewForm.add(self.skyEnabled);
+		self.previewForm.nextRow();
+
+		// Point Light
+		self.previewForm.addText(Locale.pointLight);
+		self.lightEnabled = new CheckBox(self.previewForm);
+		self.lightEnabled.size.set(18, 18);
+		self.lightEnabled.setValue(self.pointLight.visible);
+		self.lightEnabled.setOnChange(function()
+		{
+			self.pointLight.visible = self.lightEnabled.getValue();
+		});
+		self.previewForm.add(self.lightEnabled);
+		self.previewForm.nextRow();
+
+		// Ambient Light
+		self.previewForm.addText(Locale.ambientLight);
+		self.ambientLightEnabled = new CheckBox(self.previewForm);
+		self.ambientLightEnabled.size.set(18, 18);
+		self.ambientLightEnabled.setValue(self.ambientLight.visible);
+		self.ambientLightEnabled.setOnChange(function()
+		{
+			self.ambientLight.visible = self.ambientLightEnabled.getValue();
+		});
+		self.previewForm.add(self.ambientLightEnabled);
+		self.previewForm.nextRow();
+
+		// General
+		self.general = self.tab.addTab(TabComponent, false);
+		self.general.setIcon(Global.FILE_PATH + "icons/misc/material.png");
+		self.general.setName(Locale.material);
+
+		self.form = new TableForm(self.general);
+		self.form.setAutoSize(false);
+
+		// Name
+		self.form.addText(Locale.name);
+		self.name = new TextBox(self.form);
+		self.name.size.set(200, 18);
+		self.name.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "name", self.name.getText()));
+			Editor.updateObjectsViewsGUI();
+		});
+		self.form.add(self.name);
+		self.form.nextRow();
+
+		// Side
+		self.form.addText(Locale.side);
+		self.side = new DropdownList(self.form);
+		self.side.position.set(100, 85);
+		self.side.size.set(150, 18);
+		self.side.addValue(Locale.front, FrontSide);
+		self.side.addValue(Locale.back, BackSide);
+		self.side.addValue(Locale.double, DoubleSide);
+		self.side.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "side", self.side.getValue()));
+			self.material.needsUpdate = true;
+		});
+		self.form.add(self.side);
+		self.form.nextRow();
+
+		// Test depth
+		self.form.addText(Locale.depthTest);
+		self.depthTest = new CheckBox(self.form);
+		self.depthTest.size.set(18, 18);
+		self.depthTest.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "depthTest", self.depthTest.getValue()));
+			self.material.needsUpdate = true;
+		});
+		self.form.add(self.depthTest);
+		self.form.nextRow();
+	
+		// Write depth
+		self.form.addText(Locale.depthWrite);
+		self.depthWrite = new CheckBox(self.form);
+		self.depthWrite.size.set(18, 18);
+		self.depthWrite.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "depthWrite", self.depthWrite.getValue()));
+			self.material.needsUpdate = true;
+		});
+		self.form.add(self.depthWrite);
+		self.form.nextRow();
+
+		// Transparent
+		self.form.addText(Locale.transparent);
+		self.transparent = new CheckBox(self.form);
+		self.transparent.size.set(18, 18);
+		self.transparent.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "transparent", self.transparent.getValue()));
+			self.material.needsUpdate = true;
+		});
+		self.form.add(self.transparent);
+		self.form.nextRow();
+	
+		// Blending mode
+		self.form.addText(Locale.blendingMode);
+		self.blending = new DropdownList(self.form);
+		self.blending.position.set(100, 85);
+		self.blending.size.set(100, 18);
+		self.blending.addValue(Locale.none, NoBlending);
+		self.blending.addValue(Locale.normal, NormalBlending);
+		self.blending.addValue(Locale.additive, AdditiveBlending);
+		self.blending.addValue(Locale.subtractive, SubtractiveBlending);
+		self.blending.addValue(Locale.multiply, MultiplyBlending);
+		self.blending.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "blending", self.blending.getValue()));
+			self.material.needsUpdate = true;
+		});
+		self.form.add(self.blending);
+		self.form.nextRow();
+
+		// Wireframe
+		self.form.addText(Locale.wireframe);
+		self.wireframe = new CheckBox(self.form);
+		self.wireframe.size.set(18, 18);
+		self.wireframe.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "wireframe", self.wireframe.getValue()));
+		});
+		self.form.add(self.wireframe);
+		self.form.nextRow();
+
+		// Fragment tab
+		self.fragmentShader = self.tab.addTab(CodeEditor, false);
+		self.fragmentShader.setName(Locale.fragment);
+		self.fragmentShader.setLanguage("glsl");
+		self.fragmentShader.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "fragmentShader", self.fragmentShader.getText()));
+			self.material.needsUpdate = true;
+		});
+
+		// Vertex tab
+		self.vertexShader = self.tab.addTab(CodeEditor, false);
+		self.vertexShader.setName(Locale.vertex);
+		self.vertexShader.setLanguage("glsl");
+		self.vertexShader.setOnChange(function()
+		{
+			Editor.addAction(new ChangeAction(self.material, "vertexShader", self.vertexShader.getText()));
+			self.material.needsUpdate = true;
+		});
+	
+		return self;
 	}
-	this.testModel.setOnChange(function()
-	{
-		var value = self.testModel.getSelectedIndex();
-		self.mesh.geometry = MaterialEditor.geometries[value][1];
-	});
-	this.previewForm.add(this.testModel);
-	this.previewForm.nextRow();
 
-	// Sky
-	this.previewForm.addText(Locale.sky);
-	this.skyEnabled = new CheckBox(this.previewForm);
-	this.skyEnabled.size.set(18, 18);
-	this.skyEnabled.setValue(this.sky.visible);
-	this.skyEnabled.setOnChange(function()
+	attach(material, asset) 
 	{
-		self.sky.visible = self.skyEnabled.getValue();
-	});
-	this.previewForm.add(this.skyEnabled);
-	this.previewForm.nextRow();
+		this.mesh.material = material;
 
-	// Point Light
-	this.previewForm.addText(Locale.pointLight);
-	this.lightEnabled = new CheckBox(this.previewForm);
-	this.lightEnabled.size.set(18, 18);
-	this.lightEnabled.setValue(this.pointLight.visible);
-	this.lightEnabled.setOnChange(function()
-	{
-		self.pointLight.visible = self.lightEnabled.getValue();
-	});
-	this.previewForm.add(this.lightEnabled);
-	this.previewForm.nextRow();
+		if (asset !== undefined)
+		{
+			this.asset = asset;
+		}
 
-	// Ambient Light
-	this.previewForm.addText(Locale.ambientLight);
-	this.ambientLightEnabled = new CheckBox(this.previewForm);
-	this.ambientLightEnabled.size.set(18, 18);
-	this.ambientLightEnabled.setValue(this.ambientLight.visible);
-	this.ambientLightEnabled.setOnChange(function()
-	{
-		self.ambientLight.visible = self.ambientLightEnabled.getValue();
-	});
-	this.previewForm.add(this.ambientLightEnabled);
-	this.previewForm.nextRow();
+		this.material = material;
+		this.updateMetadata();
 
-	// General
-	this.general = this.tab.addTab(TabComponent, false);
-	this.general.setIcon(Global.FILE_PATH + "icons/misc/material.png");
-	this.general.setName(Locale.material);
+		// Base
+		this.name.setText(material.name);
+		this.side.setValue(material.side);
+		this.depthTest.setValue(material.depthTest);
+		this.depthWrite.setValue(material.depthWrite);
+		this.transparent.setValue(material.transparent);
+		this.blending.setValue(material.blending);	
+		this.wireframe.setValue(material.wireframe);
 
-	this.form = new TableForm(this.general);
-	this.form.setAutoSize(false);
+		// Shader
+		this.fragmentShader.setText(material.fragmentShader);
+		this.vertexShader.setText(material.vertexShader);
+	}
 
-	// Name
-	this.form.addText(Locale.name);
-	this.name = new TextBox(this.form);
-	this.name.size.set(200, 18);
-	this.name.setOnChange(function()
+	updateSize() 
 	{
-		Editor.addAction(new ChangeAction(self.material, "name", self.name.getText()));
-		Editor.updateObjectsViewsGUI();
-	});
-	this.form.add(this.name);
-	this.form.nextRow();
+		TabComponent.prototype.updateSize.call(this);
 
-	// Side
-	this.form.addText(Locale.side);
-	this.side = new DropdownList(this.form);
-	this.side.position.set(100, 85);
-	this.side.size.set(150, 18);
-	this.side.addValue(Locale.front, FrontSide);
-	this.side.addValue(Locale.back, BackSide);
-	this.side.addValue(Locale.double, DoubleSide);
-	this.side.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "side", self.side.getValue()));
-		self.material.needsUpdate = true;
-	});
-	this.form.add(this.side);
-	this.form.nextRow();
+		this.main.size.copy(this.size);
+		this.main.updateInterface();
 
-	// Test depth
-	this.form.addText(Locale.depthTest);
-	this.depthTest = new CheckBox(this.form);
-	this.depthTest.size.set(18, 18);
-	this.depthTest.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "depthTest", self.depthTest.getValue()));
-		self.material.needsUpdate = true;
-	});
-	this.form.add(this.depthTest);
-	this.form.nextRow();
-	
-	// Write depth
-	this.form.addText(Locale.depthWrite);
-	this.depthWrite = new CheckBox(this.form);
-	this.depthWrite.size.set(18, 18);
-	this.depthWrite.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "depthWrite", self.depthWrite.getValue()));
-		self.material.needsUpdate = true;
-	});
-	this.form.add(this.depthWrite);
-	this.form.nextRow();
+		this.form.size.copy(this.general.size);
+		this.form.updateInterface();
+	}
 
-	// Transparent
-	this.form.addText(Locale.transparent);
-	this.transparent = new CheckBox(this.form);
-	this.transparent.size.set(18, 18);
-	this.transparent.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "transparent", self.transparent.getValue()));
-		self.material.needsUpdate = true;
-	});
-	this.form.add(this.transparent);
-	this.form.nextRow();
-	
-	// Blending mode
-	this.form.addText(Locale.blendingMode);
-	this.blending = new DropdownList(this.form);
-	this.blending.position.set(100, 85);
-	this.blending.size.set(100, 18);
-	this.blending.addValue(Locale.none, NoBlending);
-	this.blending.addValue(Locale.normal, NormalBlending);
-	this.blending.addValue(Locale.additive, AdditiveBlending);
-	this.blending.addValue(Locale.subtractive, SubtractiveBlending);
-	this.blending.addValue(Locale.multiply, MultiplyBlending);
-	this.blending.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "blending", self.blending.getValue()));
-		self.material.needsUpdate = true;
-	});
-	this.form.add(this.blending);
-	this.form.nextRow();
-
-	// Wireframe
-	this.form.addText(Locale.wireframe);
-	this.wireframe = new CheckBox(this.form);
-	this.wireframe.size.set(18, 18);
-	this.wireframe.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "wireframe", self.wireframe.getValue()));
-	});
-	this.form.add(this.wireframe);
-	this.form.nextRow();
-
-	// Fragment tab
-	this.fragmentShader = this.tab.addTab(CodeEditor, false);
-	this.fragmentShader.setName(Locale.fragment);
-	this.fragmentShader.setLanguage("glsl");
-	this.fragmentShader.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "fragmentShader", self.fragmentShader.getText()));
-		self.material.needsUpdate = true;
-	});
-
-	// Vertex tab
-	this.vertexShader = this.tab.addTab(CodeEditor, false);
-	this.vertexShader.setName(Locale.vertex);
-	this.vertexShader.setLanguage("glsl");
-	this.vertexShader.setOnChange(function()
-	{
-		Editor.addAction(new ChangeAction(self.material, "vertexShader", self.vertexShader.getText()));
-		self.material.needsUpdate = true;
-	});
 }
-
-ShaderMaterialEditor.prototype = Object.create(MaterialEditor.prototype);
-
-ShaderMaterialEditor.prototype.attach = function(material, asset)
-{
-	this.mesh.material = material;
-
-	if (asset !== undefined)
-	{
-		this.asset = asset;
-	}
-
-	this.material = material;
-	this.updateMetadata();
-
-	// Base
-	this.name.setText(material.name);
-	this.side.setValue(material.side);
-	this.depthTest.setValue(material.depthTest);
-	this.depthWrite.setValue(material.depthWrite);
-	this.transparent.setValue(material.transparent);
-	this.blending.setValue(material.blending);	
-	this.wireframe.setValue(material.wireframe);
-
-	// Shader
-	this.fragmentShader.setText(material.fragmentShader);
-	this.vertexShader.setText(material.vertexShader);
-};
-
-ShaderMaterialEditor.prototype.updateSize = function()
-{
-	TabComponent.prototype.updateSize.call(this);
-
-	this.main.size.copy(this.size);
-	this.main.updateInterface();
-
-	this.form.size.copy(this.general.size);
-	this.form.updateInterface();
-};
 export {ShaderMaterialEditor};

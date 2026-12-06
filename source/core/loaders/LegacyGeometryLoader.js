@@ -1,497 +1,248 @@
-import {FileLoader, Vector3, Face3, Vector2, AnimationClip, Geometry, DefaultLoadingManager} from "three";
+import {BufferGeometry, DefaultLoadingManager, FileLoader, Float32BufferAttribute, Uint16BufferAttribute, AnimationClip} from "three";
 
 /**
- * Legacy geometry loader is used to load the old geometry file format.
- * 
- * May be necessary to load old project files.
- * 
+ * Legacy geometry loader is used to load the old three.js geometry file format (v3/v4).
+ *
+ * The Geometry/Face3 classes this format was loaded into were removed from three.js, the data is converted directly into a
+ * non indexed BufferGeometry: positions, normals, uv layers, colors, material groups, skinning, morph targets and animations.
+ *
  * @class LegacyGeometryLoader
- * @author alteredq / http:// alteredqualia.com/
+ * @module Loaders
  */
-function LegacyGeometryLoader(manager)
+class LegacyGeometryLoader
 {
-	this.manager = manager !== undefined ? manager : DefaultLoadingManager;
-	this.withCredentials = false;
-}
-
-LegacyGeometryLoader.prototype.load = function(url, onLoad, onProgress, onError)
-{
-	var self = this;
-	var path = this.path === undefined ? LoaderUtils.extractUrlBase(url) : this.path;
-
-	var loader = new FileLoader(this.manager);
-	loader.setPath(this.path);
-	loader.setWithCredentials(this.withCredentials);
-	loader.load(url, function(text)
+	constructor(manager)
 	{
-		var json = JSON.parse(text);
-		var metadata = json.metadata;
-
-		if (metadata !== undefined)
-		{
-			var type = metadata.type;
-
-			if (type !== undefined)
-			{
-				if (type.toLowerCase() === "object")
-				{
-					console.error("nunuStudio: LegacyGeometryLoader: " + url + " should be loaded with ObjectLoader instead.");
-					return;
-				}
-			}
-		}
-
-		var object = self.parse(json, path);
-		onLoad(object.geometry, object.materials);
-
-	}, onProgress, onError);
-};
-
-LegacyGeometryLoader.prototype.setPath = function(value)
-{
-	this.path = value;
-	return this;
-};
-
-LegacyGeometryLoader.prototype.setResourcePath = function(value)
-{
-	this.resourcePath = value;
-	return this;
-};
-
-LegacyGeometryLoader.prototype.setCrossOrigin = function(value)
-{
-	this.crossOrigin = value;
-	return this;
-};
-
-LegacyGeometryLoader.prototype.parse = (function()
-{
-	function parseModel(json, geometry)
-	{
-		function isBitSet(value, position)
-		{
-			return value & 1 << position;
-		}
-
-		var i, j, fi,
-
-			offset, zLength,
-
-			colorIndex, normalIndex, uvIndex, materialIndex,
-
-			type,
-			isQuad,
-			hasMaterial,
-			hasFaceVertexUv,
-			hasFaceNormal, hasFaceVertexNormal,
-			hasFaceColor, hasFaceVertexColor,
-
-			vertex, face, faceA, faceB, hex, normal,
-
-			uvLayer, uv, u, v,
-
-			faces = json.faces,
-			vertices = json.vertices,
-			normals = json.normals,
-			colors = json.colors,
-
-			scale = json.scale,
-
-			nUvLayers = 0;
-
-		if (json.uvs !== undefined)
-		{
-			// disregard empty arrays
-			for (i = 0; i < json.uvs.length; i++)
-			{
-				if (json.uvs[i].length) {nUvLayers++;}
-			}
-
-			for (i = 0; i < nUvLayers; i++)
-			{
-				geometry.faceVertexUvs[i] = [];
-			}
-		}
-
-		offset = 0;
-		zLength = vertices.length;
-
-		while (offset < zLength)
-		{
-			vertex = new Vector3();
-			vertex.x = vertices[offset++] * scale;
-			vertex.y = vertices[offset++] * scale;
-			vertex.z = vertices[offset++] * scale;
-
-			geometry.vertices.push(vertex);
-		}
-
-		offset = 0;
-		zLength = faces.length;
-
-		while (offset < zLength)
-		{
-			type = faces[offset++];
-			isQuad = isBitSet(type, 0);
-			hasMaterial = isBitSet(type, 1);
-			hasFaceVertexUv = isBitSet(type, 3);
-			hasFaceNormal = isBitSet(type, 4);
-			hasFaceVertexNormal = isBitSet(type, 5);
-			hasFaceColor = isBitSet(type, 6);
-			hasFaceVertexColor = isBitSet(type, 7);
-
-			if (isQuad)
-			{
-
-				faceA = new Face3();
-				faceA.a = faces[offset];
-				faceA.b = faces[offset + 1];
-				faceA.c = faces[offset + 3];
-
-				faceB = new Face3();
-				faceB.a = faces[offset + 1];
-				faceB.b = faces[offset + 2];
-				faceB.c = faces[offset + 3];
-
-				offset += 4;
-
-				if (hasMaterial)
-				{
-					materialIndex = faces[offset++];
-					faceA.materialIndex = materialIndex;
-					faceB.materialIndex = materialIndex;
-				}
-
-				// to get face <=> uv index correspondence
-				fi = geometry.faces.length;
-
-				if (hasFaceVertexUv)
-				{
-					for (i = 0; i < nUvLayers; i++)
-					{
-						uvLayer = json.uvs[i];
-
-						geometry.faceVertexUvs[i][fi] = [];
-						geometry.faceVertexUvs[i][fi + 1] = [];
-
-						for (j = 0; j < 4; j++)
-						{
-							uvIndex = faces[offset++];
-
-							u = uvLayer[uvIndex * 2];
-							v = uvLayer[uvIndex * 2 + 1];
-
-							uv = new Vector2(u, v);
-
-							if (j !== 2)
-							{
-								geometry.faceVertexUvs[i][fi].push(uv);
-							}
-							if (j !== 0)
-							{
-								geometry.faceVertexUvs[i][fi + 1].push(uv);
-							}
-						}
-					}
-				}
-
-				if (hasFaceNormal)
-				{
-					normalIndex = faces[offset++] * 3;
-
-					faceA.normal.set(
-						normals[normalIndex++],
-						normals[normalIndex++],
-						normals[normalIndex]
-					);
-
-					faceB.normal.copy(faceA.normal);
-				}
-
-				if (hasFaceVertexNormal)
-				{
-					for (i = 0; i < 4; i++)
-					{
-						normalIndex = faces[offset++] * 3;
-
-						normal = new Vector3(
-							normals[normalIndex++],
-							normals[normalIndex++],
-							normals[normalIndex]
-						);
-
-						if (i !== 2) {faceA.vertexNormals.push(normal);}
-						if (i !== 0) {faceB.vertexNormals.push(normal);}
-					}
-				}
-
-				if (hasFaceColor)
-				{
-					colorIndex = faces[offset++];
-					hex = colors[colorIndex];
-
-					faceA.color.setHex(hex);
-					faceB.color.setHex(hex);
-				}
-
-				if (hasFaceVertexColor)
-				{
-					for (i = 0; i < 4; i++)
-					{
-						colorIndex = faces[offset++];
-						hex = colors[colorIndex];
-
-						if (i !== 2) {faceA.vertexColors.push(new Color(hex));}
-						if (i !== 0) {faceB.vertexColors.push(new Color(hex));}
-					}
-				}
-
-				geometry.faces.push(faceA);
-				geometry.faces.push(faceB);
-
-			}
-			else
-			{
-				face = new Face3();
-				face.a = faces[offset++];
-				face.b = faces[offset++];
-				face.c = faces[offset++];
-
-				if (hasMaterial)
-				{
-					materialIndex = faces[offset++];
-					face.materialIndex = materialIndex;
-				}
-
-				// to get face <=> uv index correspondence
-				fi = geometry.faces.length;
-
-				if (hasFaceVertexUv)
-				{
-					for (i = 0; i < nUvLayers; i++)
-					{
-						uvLayer = json.uvs[i];
-						geometry.faceVertexUvs[i][fi] = [];
-
-						for (j = 0; j < 3; j++)
-						{
-							uvIndex = faces[offset++];
-
-							u = uvLayer[uvIndex * 2];
-							v = uvLayer[uvIndex * 2 + 1];
-
-							uv = new Vector2(u, v);
-
-							geometry.faceVertexUvs[i][fi].push(uv);
-						}
-					}
-				}
-
-				if (hasFaceNormal)
-				{
-					normalIndex = faces[offset++] * 3;
-
-					face.normal.set(
-						normals[normalIndex++],
-						normals[normalIndex++],
-						normals[normalIndex]
-					);
-				}
-
-				if (hasFaceVertexNormal)
-				{
-					for (i = 0; i < 3; i++)
-					{
-						normalIndex = faces[offset++] * 3;
-
-						normal = new Vector3(
-							normals[normalIndex++],
-							normals[normalIndex++],
-							normals[normalIndex]
-						);
-
-						face.vertexNormals.push(normal);
-					}
-				}
-
-				if (hasFaceColor)
-				{
-					colorIndex = faces[offset++];
-					face.color.setHex(colors[colorIndex]);
-				}
-
-				if (hasFaceVertexColor)
-				{
-					for (i = 0; i < 3; i++)
-					{
-						colorIndex = faces[offset++];
-						face.vertexColors.push(new Color(colors[colorIndex]));
-					}
-				}
-
-				geometry.faces.push(face);
-			}
-		}
+		this.manager = manager !== undefined ? manager : DefaultLoadingManager;
+		this.withCredentials = false;
 	}
 
-	function parseSkin(json, geometry)
+	load(url, onLoad, onProgress, onError)
 	{
-		var influencesPerVertex = json.influencesPerVertex !== undefined ? json.influencesPerVertex : 2;
+		var self = this;
 
-		if (json.skinWeights)
+		var loader = new FileLoader(this.manager);
+		loader.setWithCredentials(this.withCredentials);
+		loader.load(url, function(text)
 		{
-			for (var i = 0, l = json.skinWeights.length; i < l; i += influencesPerVertex)
-			{
-				var x = json.skinWeights[i];
-				var y = influencesPerVertex > 1 ? json.skinWeights[i + 1] : 0;
-				var z = influencesPerVertex > 2 ? json.skinWeights[i + 2] : 0;
-				var w = influencesPerVertex > 3 ? json.skinWeights[i + 3] : 0;
-
-				geometry.skinWeights.push(new Vector4(x, y, z, w));
-			}
-		}
-
-		if (json.skinIndices)
-		{
-			for (var i = 0, l = json.skinIndices.length; i < l; i += influencesPerVertex)
-			{
-				var a = json.skinIndices[i];
-				var b = influencesPerVertex > 1 ? json.skinIndices[i + 1] : 0;
-				var c = influencesPerVertex > 2 ? json.skinIndices[i + 2] : 0;
-				var d = influencesPerVertex > 3 ? json.skinIndices[i + 3] : 0;
-
-				geometry.skinIndices.push(new Vector4(a, b, c, d));
-			}
-		}
-
-		geometry.bones = json.bones;
-
-		if (geometry.bones && geometry.bones.length > 0 && (geometry.skinWeights.length !== geometry.skinIndices.length || geometry.skinIndices.length !== geometry.vertices.length))
-		{
-			console.warn("nunuStudio: When skinning, number of vertices (" + geometry.vertices.length + "), skinIndices (" + geometry.skinIndices.length + "), and skinWeights (" + geometry.skinWeights.length + ") should match.");
-		}
+			var json = JSON.parse(text);
+			var object = self.parse(json);
+			onLoad(object.geometry, object.materials);
+		}, onProgress, onError);
 	}
 
-	function parseMorphing(json, geometry)
+	setPath(value)
 	{
-		var scale = json.scale;
-
-		if (json.morphTargets !== undefined)
-		{
-			for (var i = 0, l = json.morphTargets.length; i < l; i++)
-			{
-				geometry.morphTargets[i] = {};
-				geometry.morphTargets[i].name = json.morphTargets[i].name;
-				geometry.morphTargets[i].vertices = [];
-
-				var dstVertices = geometry.morphTargets[i].vertices;
-				var srcVertices = json.morphTargets[i].vertices;
-
-				for (var v = 0, vl = srcVertices.length; v < vl; v += 3)
-				{
-					var vertex = new Vector3();
-					vertex.x = srcVertices[v] * scale;
-					vertex.y = srcVertices[v + 1] * scale;
-					vertex.z = srcVertices[v + 2] * scale;
-
-					dstVertices.push(vertex);
-				}
-			}
-		}
-
-		if (json.morphColors !== undefined && json.morphColors.length > 0)
-		{
-			var faces = geometry.faces;
-			var morphColors = json.morphColors[0].colors;
-
-			for (var i = 0, l = faces.length; i < l; i++)
-			{
-				faces[i].color.fromArray(morphColors, i * 3);
-			}
-		}
+		this.path = value;
+		return this;
 	}
 
-	function parseAnimations(json, geometry)
+	setResourcePath(value)
 	{
-		var outputAnimations = [];
-
-		// parse old style Bone/Hierarchy animations
-		var animations = [];
-		if (json.animation !== undefined)
-		{
-			animations.push(json.animation);
-		}
-
-		if (json.animations !== undefined)
-		{
-			if (json.animations.length)
-			{
-				animations = animations.concat(json.animations);
-			}
-			else
-			{
-				animations.push(json.animations);
-			}
-		}
-
-		for (var i = 0; i < animations.length; i++)
-		{
-			var clip = AnimationClip.parseAnimation(animations[i], geometry.bones);
-			if (clip)
-			{
-				outputAnimations.push(clip);
-			}
-		}
-
-		// parse implicit morph animations
-		if (geometry.morphTargets)
-		{
-			var morphAnimationClips = AnimationClip.CreateClipsFromMorphTargetSequences(geometry.morphTargets, 10);
-			outputAnimations = outputAnimations.concat(morphAnimationClips);
-		}
-
-		if (outputAnimations.length > 0)
-		{
-			geometry.animations = outputAnimations;
-		}
+		this.resourcePath = value;
+		return this;
 	}
 
-	return function parse(json, path)
+	setCrossOrigin(value)
+	{
+		this.crossOrigin = value;
+		return this;
+	}
+
+	parse(json)
 	{
 		if (json.data !== undefined)
 		{
 			json = json.data;
 		}
 
-		if (json.scale !== undefined)
+		var scale = json.scale !== undefined ? 1.0 / json.scale : 1.0;
+		var vertices = json.vertices || [];
+		var normals = json.normals || [];
+		var colors = json.colors || [];
+		var faces = json.faces || [];
+		var uvLayers = (json.uvs || []).filter(function(layer) { return layer.length > 0; });
+		var influences = json.influencesPerVertex !== undefined ? json.influencesPerVertex : 2;
+		var skinned = json.skinIndices !== undefined && json.skinWeights !== undefined && json.skinIndices.length > 0;
+
+		// Output per triangle corner
+		var position = [], normal = [], color = [], skinIndex = [], skinWeight = [];
+		var uv = uvLayers.map(function() { return []; });
+		var vertexIndex = [];
+		var groups = [];
+		var hasNormals = true, hasColors = false;
+
+		function isBitSet(value, bit)
 		{
-			json.scale = 1.0 / json.scale;
+			return (value & 1 << bit) !== 0;
+		}
+
+		function addGroup(materialIndex)
+		{
+			var last = groups[groups.length - 1];
+			var start = position.length / 3;
+			if (last !== undefined && last.materialIndex === materialIndex)
+			{
+				last.count += 3;
+			}
+			else
+			{
+				groups.push({start: start, count: 3, materialIndex: materialIndex});
+			}
+		}
+
+		var offset = 0;
+		while (offset < faces.length)
+		{
+			var type = faces[offset++];
+			var isQuad = isBitSet(type, 0);
+			var corners = isQuad ? 4 : 3;
+
+			var face = faces.slice(offset, offset + corners);
+			offset += corners;
+
+			var materialIndex = isBitSet(type, 1) ? faces[offset++] : 0;
+
+			var faceUvs = [];
+			if (isBitSet(type, 3))
+			{
+				for (var l = 0; l < uvLayers.length; l++)
+				{
+					faceUvs.push(faces.slice(offset, offset + corners));
+					offset += corners;
+				}
+			}
+
+			var faceNormal = isBitSet(type, 4) ? faces[offset++] : -1;
+			var vertexNormals = null;
+			if (isBitSet(type, 5))
+			{
+				vertexNormals = faces.slice(offset, offset + corners);
+				offset += corners;
+			}
+
+			var faceColor = isBitSet(type, 6) ? faces[offset++] : -1;
+			var vertexColors = null;
+			if (isBitSet(type, 7))
+			{
+				vertexColors = faces.slice(offset, offset + corners);
+				offset += corners;
+			}
+
+			if (faceNormal === -1 && vertexNormals === null)
+			{
+				hasNormals = false;
+			}
+			if (faceColor !== -1 || vertexColors !== null)
+			{
+				hasColors = true;
+			}
+
+			// Quads are split into (0, 1, 3) and (1, 2, 3)
+			var triangles = isQuad ? [[0, 1, 3], [1, 2, 3]] : [[0, 1, 2]];
+			for (var t = 0; t < triangles.length; t++)
+			{
+				addGroup(materialIndex);
+
+				for (var c = 0; c < 3; c++)
+				{
+					var corner = triangles[t][c];
+					var v = face[corner];
+
+					vertexIndex.push(v);
+					position.push(vertices[v * 3] * scale, vertices[v * 3 + 1] * scale, vertices[v * 3 + 2] * scale);
+
+					var n = vertexNormals !== null ? vertexNormals[corner] : faceNormal;
+					normal.push(n >= 0 ? normals[n * 3] : 0, n >= 0 ? normals[n * 3 + 1] : 0, n >= 0 ? normals[n * 3 + 2] : 0);
+
+					var hex = vertexColors !== null ? colors[vertexColors[corner]] : faceColor !== -1 ? colors[faceColor] : 0xFFFFFF;
+					color.push((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
+
+					for (var l = 0; l < uvLayers.length; l++)
+					{
+						var u = faceUvs.length > l ? faceUvs[l][corner] : -1;
+						uv[l].push(u >= 0 ? uvLayers[l][u * 2] : 0, u >= 0 ? uvLayers[l][u * 2 + 1] : 0);
+					}
+
+					if (skinned)
+					{
+						for (var k = 0; k < 4; k++)
+						{
+							skinIndex.push(k < influences ? json.skinIndices[v * influences + k] : 0);
+							skinWeight.push(k < influences ? json.skinWeights[v * influences + k] : 0);
+						}
+					}
+				}
+			}
+		}
+
+		var geometry = new BufferGeometry();
+		geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
+
+		if (hasNormals && position.length > 0)
+		{
+			geometry.setAttribute("normal", new Float32BufferAttribute(normal, 3));
 		}
 		else
 		{
-			json.scale = 1.0;
+			geometry.computeVertexNormals();
 		}
 
-		var geometry = new Geometry();
-		parseModel(json, geometry);
-		parseSkin(json, geometry);
-		parseMorphing(json, geometry);
-		parseAnimations(json, geometry);
-
-		geometry.computeFaceNormals();
-		geometry.computeBoundingSphere();
-
-		if (json.materials === undefined || json.materials.length === 0)
+		if (hasColors)
 		{
-			return {geometry: geometry};
+			geometry.setAttribute("color", new Float32BufferAttribute(color, 3));
 		}
-		else
+
+		for (var l = 0; l < uv.length && l < 2; l++)
 		{
-			var materials = Loader.prototype.initMaterials(json.materials, this.resourcePath || path, this.crossOrigin);
-			return {geometry: geometry, materials: materials};
+			geometry.setAttribute(l === 0 ? "uv" : "uv1", new Float32BufferAttribute(uv[l], 2));
 		}
-	};
-})();
+
+		if (skinned)
+		{
+			geometry.setAttribute("skinIndex", new Uint16BufferAttribute(skinIndex, 4));
+			geometry.setAttribute("skinWeight", new Float32BufferAttribute(skinWeight, 4));
+		}
+
+		if (groups.length > 1 || groups.length === 1 && groups[0].materialIndex !== 0)
+		{
+			groups.forEach(function(group) { geometry.addGroup(group.start, group.count, group.materialIndex); });
+		}
+
+		// Morph targets, expanded to triangle corners like the positions
+		if (json.morphTargets !== undefined && json.morphTargets.length > 0)
+		{
+			geometry.morphAttributes.position = json.morphTargets.map(function(target)
+			{
+				var array = [];
+				for (var i = 0; i < vertexIndex.length; i++)
+				{
+					var v = vertexIndex[i];
+					array.push(target.vertices[v * 3] * scale, target.vertices[v * 3 + 1] * scale, target.vertices[v * 3 + 2] * scale);
+				}
+				var attribute = new Float32BufferAttribute(array, 3);
+				attribute.name = target.name;
+				return attribute;
+			});
+		}
+
+		// Bones and animations were stored with the geometry
+		if (json.bones !== undefined)
+		{
+			geometry.bones = json.bones;
+		}
+
+		var animations = [];
+		if (json.animation !== undefined) {animations.push(json.animation);}
+		if (json.animations !== undefined) {animations = animations.concat(json.animations.length !== undefined ? json.animations : [json.animations]);}
+		var clips = animations.map(function(animation) { return AnimationClip.parseAnimation(animation, json.bones); }).filter(function(clip) { return clip; });
+		if (clips.length > 0)
+		{
+			geometry.animations = clips;
+		}
+
+		return {geometry: geometry, materials: []};
+	}
+}
 
 export {LegacyGeometryLoader};

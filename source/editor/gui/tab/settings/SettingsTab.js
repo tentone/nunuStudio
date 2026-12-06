@@ -9,30 +9,31 @@ import {GeneralSettingsTab} from "./GeneralSettingsTab.js";
 import {EditorSettingsTab} from "./EditorSettingsTab.js";
 import {CodeSettingsTab} from "./CodeSettingsTab.js";
 
-
-function SettingsTab(parent, closeable, container, index)
+class SettingsTab extends TabComponent 
 {
-	TabComponent.call(this, parent, closeable, container, index, Locale.settings, Global.FILE_PATH + "icons/misc/settings.png");
+	constructor(parent, closeable, container, index) 
+	{
+		super(parent, closeable, container, index, Locale.settings, Global.FILE_PATH + "icons/misc/settings.png");
 
-	this.tab = new TabGroup(this, TabGroup.LEFT);
-	this.tab.element.style.backgroundColor = "var(--bar-color)";
-	this.tab.buttonSize.set(200, 25);
+		this.tab = new TabGroup(this, TabGroup.LEFT);
+		this.tab.element.style.backgroundColor = "var(--bar-color)";
+		this.tab.buttonSize.set(200, 25);
 
-	this.tab.addTab(GeneralSettingsTab, false).activate();
-	this.tab.addTab(EditorSettingsTab, false);
-	this.tab.addTab(UnitsSettingsTab, false);
-	this.tab.addTab(RenderSettingsTab, false);
-	this.tab.addTab(CodeSettingsTab, false);
-	this.tab.addTab(JSHintSettingsTab, false);
+		this.tab.addTab(GeneralSettingsTab, false).activate();
+		this.tab.addTab(EditorSettingsTab, false);
+		this.tab.addTab(UnitsSettingsTab, false);
+		this.tab.addTab(RenderSettingsTab, false);
+		this.tab.addTab(CodeSettingsTab, false);
+		this.tab.addTab(JSHintSettingsTab, false);
+	}
+
+	updateSize() 
+	{
+		super.updateSize();
+
+		this.tab.size.copy(this.size);
+		this.tab.updateInterface();
+	}
+
 }
-
-SettingsTab.prototype = Object.create(TabComponent.prototype);
-
-SettingsTab.prototype.updateSize = function()
-{
-	TabComponent.prototype.updateSize.call(this);
-
-	this.tab.size.copy(this.size);
-	this.tab.updateInterface();
-};
 export {SettingsTab};

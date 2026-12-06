@@ -7,52 +7,53 @@ import {Pass} from "./Pass.js";
  * @class ShaderPass
  * @module Postprocessing
  */
-function ShaderPass(shader, textureID)
+class ShaderPass extends Pass
 {
-	Pass.call(this);
-
-	this.type = "Shader";
-	this.textureID = textureID !== undefined ? textureID : "tDiffuse";
-
-	if (shader instanceof ShaderMaterial)
+	constructor(shader, textureID)
 	{
-		this.uniforms = shader.uniforms;
-		this.material = shader;
-	}
-	else if (shader)
-	{
-		this.uniforms = UniformsUtils.clone(shader.uniforms);
-		this.material = new ShaderMaterial(
-			{
-				defines: Object.assign({}, shader.defines),
-				uniforms: this.uniforms,
-				vertexShader: shader.vertexShader,
-				fragmentShader: shader.fragmentShader
-			});
-	}
+		super();
 
-	this.createQuadScene();
-};
+		this.type = "Shader";
+		this.textureID = textureID !== undefined ? textureID : "tDiffuse";
 
-ShaderPass.prototype = Object.create(Pass.prototype);
+		if (shader instanceof ShaderMaterial)
+		{
+			this.uniforms = shader.uniforms;
+			this.material = shader;
+		}
+		else if (shader)
+		{
+			this.uniforms = UniformsUtils.clone(shader.uniforms);
+			this.material = new ShaderMaterial(
+				{
+					defines: Object.assign({}, shader.defines),
+					uniforms: this.uniforms,
+					vertexShader: shader.vertexShader,
+					fragmentShader: shader.fragmentShader
+				});
+		}
 
-ShaderPass.prototype.render = function(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
-{
-	if (this.uniforms[this.textureID])
-	{
-		this.uniforms[this.textureID].value = readBuffer.texture;
+		this.createQuadScene();
 	}
 
-	this.quad.material = this.material;
-
-	renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-
-	if (this.clear)
+	render(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
 	{
-		renderer.clear();
-	}
+		if (this.uniforms[this.textureID])
+		{
+			this.uniforms[this.textureID].value = readBuffer.texture;
+		}
 
-	renderer.render(this.scene, this.camera);
-};
+		this.quad.material = this.material;
+
+		renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+
+		if (this.clear)
+		{
+			renderer.clear();
+		}
+
+		renderer.render(this.scene, this.camera);
+	}
+}
 
 export {ShaderPass};
