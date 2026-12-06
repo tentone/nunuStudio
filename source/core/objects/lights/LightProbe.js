@@ -58,6 +58,9 @@ class LightProbe extends TLightProbe
 		return LightProbeGenerator.fromCubeRenderTarget(renderer, cubeCamera.renderTarget).then(function(result)
 		{
 			self.sh.copy(result.sh);
+
+			cubeCamera.renderTarget.dispose();
+			renderer.dispose();
 		});
 	}
 
