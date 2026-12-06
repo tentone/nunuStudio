@@ -1,3 +1,4 @@
+import {LightConverter} from "../../../core/utils/LightConverter.js";
 import {Locale} from "../../locale/LocaleManager.js";
 import {ChangeAction} from "../../history/action/ChangeAction.js";
 import {Editor} from "../../Editor.js";
@@ -31,7 +32,7 @@ class LightFalloffFormSnippet
 		this.decay.setRange(0, Number.MAX_SAFE_INTEGER);
 		this.decay.setOnChange(function()
 		{
-			var sign = self.object.decay < 0 ? -1 : 1;
+			var sign = LightConverter.hasLegacyFalloff(self.object) ? -1 : 1;
 			Editor.addAction(new ChangeAction(self.object, "decay", sign * self.decay.getValue()));
 		});
 		this.form.add(this.decay);
@@ -60,7 +61,7 @@ class LightFalloffFormSnippet
 	{
 		this.object = object;
 		this.decay.setValue(Math.abs(object.decay));
-		this.legacy.setValue(object.decay < 0);
+		this.legacy.setValue(LightConverter.hasLegacyFalloff(object));
 	}
 }
 
