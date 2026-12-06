@@ -23,15 +23,19 @@ class LightProbe extends TLightProbe
 	/**
 	 * Generate light probe data from cube camera render.
 	 *
+	 * The probe data is read back from the GPU asynchronously, it is updated when the returned promise resolves.
+	 *
 	 * @method generate
+	 * @return {Promise} Resolved when the probe data was updated.
 	 */
 	generate()
 	{
+		var self = this;
 		var scene = this.getScene();
 		if (scene === null)
 		{
 			console.warn("nunuStudio: LightProbe cannot generate, no scene.", this);
-			return;
+			return Promise.resolve();
 		}
 
 		var canvas = new OffscreenCanvas(256, 256);
@@ -51,8 +55,10 @@ class LightProbe extends TLightProbe
 		cubeCamera.update(renderer, scene);
 
 		// Calculate probe from cube camera result
-		var result = LightProbeGenerator.fromCubeRenderTarget(renderer, cubeCamera.renderTarget);
-		this.sh = result.sh;
+		return LightProbeGenerator.fromCubeRenderTarget(renderer, cubeCamera.renderTarget).then(function(result)
+		{
+			self.sh.copy(result.sh);
+		});
 	}
 
 	toJSON(meta)
