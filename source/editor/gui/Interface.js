@@ -6,6 +6,7 @@ import {TabGroup} from "../components/tabs/TabGroup.js";
 import {TabGroupSplit} from "../components/tabs/splittable/TabGroupSplit.js";
 import {TabContainer} from "../components/tabs/splittable/TabContainer.js";
 import {DocumentBody} from "../components/DocumentBody.js";
+import {ActivityBar} from "../components/ActivityBar.js";
 import {TreeView} from "./tab/tree-view/TreeView.js";
 import {ProfilingTab} from "./tab/profiling/ProfilingTab.js";
 import {InspectorContainer} from "./tab/inspector/InspectorContainer.js";
@@ -61,6 +62,7 @@ class Interface
 		this.inspector = rightBottom.addTab(InspectorContainer, false);
 
 		this.menuBar = new MainMenu(DocumentBody);
+		this.activity = new ActivityBar(DocumentBody);
 	}
 
 	/**

@@ -19,6 +19,8 @@ import {ResourceContainer} from "../core/resources/ResourceContainer.js";
 import {AmbientLight} from "../core/objects/lights/AmbientLight";
 import {Locale} from "./locale/LocaleManager.js";
 import {VirtualClipboard} from "./utils/VirtualClipboard.js";
+import {AsyncTask} from "./utils/AsyncTask.js";
+import {ProjectSerializer} from "./utils/ProjectSerializer.js";
 import {Settings} from "./Settings.js";
 import {Loaders} from "./Loaders.js";
 import {ResourceCrawler} from "./history/ResourceCrawler.js";
@@ -1001,35 +1003,100 @@ Editor.addDefaultScene = function(material)
  */
 Editor.saveProgramPath = function(path)
 {
-	var pson = new StaticPair();
-	var data = Editor.program.toJSON();
-
-	for (var i = 0; i < ResourceContainer.libraries.length; i++)
+	return Editor.queueSave(Locale.savingProject, function(program)
 	{
-		var lib = ResourceContainer.libraries[i];
-		var resources = data[lib];
-		data[lib] = [];
-
-		if (resources.length > 0)
+		return Editor.serializeProgram(program).then(function(data)
 		{
-			FileSystem.makeDirectory(path + "\\" + lib);
-
-			for (var j = 0; j < resources.length; j++)
+			var pending = Promise.resolve();
+			for (var lib of ResourceContainer.libraries)
 			{
-				var fname = path + "\\" + lib + "\\" + resources[j].uuid;
-
-				data[lib].push({
-					uuid: resources[j].uuid,
-					format: "chunk",
-					path: fname
-				});
-
-				FileSystem.writeFileArrayBuffer(fname, pson.toArrayBuffer(resources[j]));
+				var resources = data[lib];
+				data[lib] = [];
+				if (resources.length > 0)
+				{
+					FileSystem.makeDirectory(path + "/" + lib);
+					for (let resource of resources)
+					{
+						let fname = path + "/" + lib + "/" + resource.uuid;
+						data[lib].push({uuid: resource.uuid, format: "chunk", path: fname});
+						pending = pending.then(function()
+						{
+							return AsyncTask.run({type: "encode", json: resource});
+						}).then(function(buffer)
+						{
+							return AsyncTask.writeFile(fname, buffer);
+						});
+					}
+				}
 			}
-		}
-	}
+			return pending.then(function()
+			{
+				return AsyncTask.run({type: "encode", json: data});
+			}).then(function(buffer)
+			{
+				return AsyncTask.writeFile(path + "/app.nsp", buffer);
+			});
+		});
+	}).catch(Editor.onSaveError);
+};
 
-	FileSystem.writeFileArrayBuffer(path + "\\app.nsp", pson.toArrayBuffer(data));
+/**
+ * Serialize the current project, rejecting edits made during collection.
+ *
+ * @method serializeProgram
+ * @param {Program} program Project to serialize.
+ * @return {Promise<Object>} Worker-ready project data.
+ */
+Editor.serializeProgram = function(program)
+{
+	var history = Editor.history;
+	var position = history.position;
+	var action = history.actions[position];
+	return ProjectSerializer.serialize(program, function()
+	{
+		return Editor.program === program && Editor.history === history && history.position === position && history.actions[position] === action;
+	});
+};
+
+/**
+ * Serialize save requests so older writes cannot overwrite newer saves.
+ *
+ * @method queueSave
+ * @param {string} label Operation label.
+ * @param {Function} callback Save operation receiving the captured project.
+ * @return {Promise} Save result.
+ */
+Editor.queueSave = function(label, callback)
+{
+	var program = Editor.program;
+	var previous = Editor.saveQueue || Promise.resolve();
+	var pending = Editor.gui.activity.run(label, function()
+	{
+		return previous.then(function()
+		{
+			if (Editor.program !== program)
+			{
+				throw new Error(Locale.projectChangedDuringSave);
+			}
+			return callback(program);
+		});
+	});
+	Editor.saveQueue = pending.catch(function() {});
+	return pending;
+};
+
+/**
+ * Report a failed save without leaving a pending activity indicator.
+ *
+ * @method onSaveError
+ * @param {Error} error Save error.
+ * @return {boolean} False to indicate failure to interactive callers.
+ */
+Editor.onSaveError = function(error)
+{
+	Editor.alert(Locale.errorSavingFile + "\n(" + error + ")");
+	console.error("nunuStudio: Error saving file", error);
+	return false;
 };
 
 /**
@@ -1040,40 +1107,47 @@ Editor.saveProgramPath = function(path)
  * @param {string} fname
  * @param {boolean} keepDirectory
  * @param {boolean} suppressMessage
+ * @return {Promise} Resolves after saving. Export callers receive failures as rejections.
  */
 Editor.saveProgram = function(fname, keepDirectory, suppressMessage)
 {
-	try
+	var program = Editor.program;
+	if (fname === undefined)
 	{
-		if (fname === undefined && Editor.openFile !== null)
-		{
-			fname = Editor.openFile;
-		}
+		fname = Editor.openFile;
+	}
 
+	var pending = Editor.queueSave(Locale.savingProject, function()
+	{
+		if (typeof fname !== "string" || fname.length === 0)
+		{
+			throw new Error(Locale.missingFileName);
+		}
 		if (!fname.toLowerCase().endsWith(".nsp"))
 		{
 			fname += ".nsp";
 		}
-
-		var pson = new StaticPair();
-		var data = pson.toArrayBuffer(Editor.program.toJSON());
-		FileSystem.writeFileArrayBuffer(fname, data);
-
-		if (keepDirectory !== true && Editor.openFile !== fname)
+		return Editor.serializeProgram(program).then(function(json)
+		{
+			return AsyncTask.run({type: "encode", json: json});
+		}).then(function(data)
+		{
+			return AsyncTask.writeFile(fname, data);
+		});
+	}).then(function()
+	{
+		if (keepDirectory !== true && Editor.program === program && Editor.openFile !== fname)
 		{
 			Editor.setOpenFile(fname);
 		}
+		return true;
+	});
 
-		if (suppressMessage !== true)
-		{
-			Editor.alert(Locale.projectSaved);
-		}
-	}
-	catch (e)
+	if (suppressMessage === true)
 	{
-		Editor.alert(Locale.errorSavingFile + "\n(" + e + ")");
-		console.error("nunuStudio: Error saving file", e);
+		return pending;
 	}
+	return pending.catch(Editor.onSaveError);
 };
 
 /**

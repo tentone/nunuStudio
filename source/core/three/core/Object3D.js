@@ -283,7 +283,7 @@ THREE.Object3D.prototype.destroy = function()
  * On the root object the meta object does not need to be initialized manually it is automatically created, to access resource the resourceAccess callback should be used.
  *
  * @method toJSON
- * @param {Object} meta Resource storage passed to all resources toJSON for self storage.
+ * @param {Object} meta Resource storage passed to all resources toJSON for self storage. Set meta.skipChildren to an object to serialize that object's properties without its children.
  * @param {Function} resourceAccess Callback method used to access the resources receives (meta, object) as parameters, meta is the resource storage and object is the current serialized status of the object new attributes can be added here.
  * @param {boolean} recursive If true the method will call toJSON for all available children and store the result in children attribute.
  * @return {Object} json Output JSON will all data serialized, this can be stores in file or transfered to later be loaded using the ObjectLoader.
@@ -394,7 +394,7 @@ THREE.Object3D.prototype.toJSON = function(meta, resourceAccess, recursive)
 	}
 
 	// Serialize children
-	if (recursive !== false && this.children.length > 0)
+	if (recursive !== false && meta.skipChildren !== this && this.children.length > 0)
 	{
 		object.children = [];
 

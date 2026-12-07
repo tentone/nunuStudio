@@ -14,6 +14,15 @@ var LocaleEN = {
 	},
 
 	// Actions
+	savingProject: "Saving project…",
+	exportingProject: "Exporting project…",
+	processingGeometry: "Processing geometry…",
+	operationFailed: "Operation failed",
+	operationOutdated: "The objects changed while processing. Please run the operation again.",
+	projectChangedDuringSave: "The project changed while preparing the save. Please save again.",
+	missingFileName: "A file name is required.",
+	simplificationLevel: "Simplification level in %",
+	invalidSimplificationLevel: "Level has to be a numeric value between 0 and 100",
 	reverse: "Reverse",
 	delete: "Delete",
 	copy: "Copy",

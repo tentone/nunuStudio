@@ -7,6 +7,7 @@ module.exports = {
 		ecmaFeatures: {modules: true}
 	},
 	plugins: ["import", "jsdoc"],
+	overrides: [{files: ["source/editor/utils/AsyncTask.js"], parserOptions: {ecmaVersion: 2020}}],
 	rules: {
 		"arrow-body-style": ["error", "always"],
 		"arrow-parens": "error",

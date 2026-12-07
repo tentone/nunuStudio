@@ -1,8 +1,6 @@
 import {StaticPair} from "@as-com/pson";
-import {BufferAttribute, BufferGeometry, Float32BufferAttribute} from "three";
-import {ADDITION, Brush, Evaluator, INTERSECTION, SUBTRACTION} from "three-bvh-csg";
+import {ADDITION, INTERSECTION, SUBTRACTION} from "three-bvh-csg";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import {SimplifyModifier} from "three/examples/jsm/modifiers/SimplifyModifier";
 import {Locale} from "../locale/LocaleManager.js";
 import {UnitConverter} from "../../core/utils/UnitConverter.js";
 import {Mesh} from "../../core/objects/mesh/Mesh.js";
@@ -17,6 +15,8 @@ import {ActionBundle} from "../history/action/ActionBundle.js";
 import {Global} from "../Global.js";
 import {ProjectExporters} from "../ProjectExporters.js";
 import {Editor} from "../Editor.js";
+import {AsyncTask} from "../utils/AsyncTask.js";
+import {GeometryData} from "../utils/GeometryData.js";
 import {DropdownMenu} from "../components/dropdown/DropdownMenu.js";
 import {Component} from "../components/Component.js";
 import {ButtonText} from "../components/buttons/ButtonText.js";
@@ -148,8 +148,13 @@ class MainMenu extends Component
 				{
 					try
 					{
-						ProjectExporters.exportWebProject(files[0].path);
-						Editor.alert(Locale.projectExported);
+						ProjectExporters.exportWebProject(files[0].path).then(function()
+						{
+							Editor.alert(Locale.projectExported);
+						}).catch(function(error)
+						{
+							Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+						});
 					}
 					catch (e)
 					{
@@ -167,7 +172,10 @@ class MainMenu extends Component
 				{
 					try
 					{
-						ProjectExporters.exportAndroid(ProjectExporters.ANDROID_RUN);
+						ProjectExporters.exportAndroid(ProjectExporters.ANDROID_RUN).catch(function(error)
+						{
+							Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+						});
 					}
 					catch (e)
 					{
@@ -182,7 +190,10 @@ class MainMenu extends Component
 					{
 						try
 						{
-							ProjectExporters.exportAndroid(ProjectExporters.ANDROID_EXPORT_UNSIGNED, files[0].path);
+							ProjectExporters.exportAndroid(ProjectExporters.ANDROID_EXPORT_UNSIGNED, files[0].path).catch(function(error)
+							{
+								Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+							});
 						}
 						catch (e)
 						{
@@ -202,8 +213,13 @@ class MainMenu extends Component
 					{
 						try
 						{
-							ProjectExporters.exportWindows(files[0].path);
-							Editor.alert(Locale.projectExported);
+							ProjectExporters.exportWindows(files[0].path).then(function()
+							{
+								Editor.alert(Locale.projectExported);
+							}).catch(function(error)
+							{
+								Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+							});
 						}
 						catch (e)
 						{
@@ -220,8 +236,13 @@ class MainMenu extends Component
 					{
 						try
 						{
-							ProjectExporters.exportLinux(files[0].path);
-							Editor.alert(Locale.projectExported);
+							ProjectExporters.exportLinux(files[0].path).then(function()
+							{
+								Editor.alert(Locale.projectExported);
+							}).catch(function(error)
+							{
+								Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+							});
 						}
 						catch (e)
 						{
@@ -239,8 +260,13 @@ class MainMenu extends Component
 					{
 						try
 						{
-							ProjectExporters.exportMacOS(files[0].path);
-							Editor.alert(Locale.projectExported);
+							ProjectExporters.exportMacOS(files[0].path).then(function()
+							{
+								Editor.alert(Locale.projectExported);
+							}).catch(function(error)
+							{
+								Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+							});
 						}
 						catch (e)
 						{
@@ -260,8 +286,13 @@ class MainMenu extends Component
 				{
 					try
 					{
-						ProjectExporters.exportWebProjectZip(fname);
-						Editor.alert(Locale.projectExported);
+						ProjectExporters.exportWebProjectZip(fname).then(function()
+						{
+							Editor.alert(Locale.projectExported);
+						}).catch(function(error)
+						{
+							Editor.alert(Locale.errorExportingProject + "\n(" + error + ")");
+						});
 					}
 					catch (e)
 					{
@@ -432,84 +463,6 @@ class MainMenu extends Component
 
 		var csg = editMenu.addMenu(Locale.csg, Global.FILE_PATH + "icons/models/figures.png");
 
-		/**
-		 * Bake a transform while preserving outward triangle winding.
-		 *
-		 * @param {BufferGeometry} geometry Indexed geometry to transform.
-		 * @param {Matrix4} matrix Transform to bake into the geometry.
-		 */
-		function applyCSGMatrix(geometry, matrix)
-		{
-			geometry.applyMatrix4(matrix);
-			if (matrix.determinant() < 0)
-			{
-				var indices = geometry.index.array;
-				for (var i = 0; i < indices.length; i += 3)
-				{
-					var index = indices[i];
-					indices[i] = indices[i + 2];
-					indices[i + 2] = index;
-				}
-			}
-		}
-
-		/**
-		 * Copy compatible attributes into a brush in world space.
-		 *
-		 * @param {Mesh} object Source object whose shared geometry is left unchanged.
-		 * @return {Brush} Brush owning its geometry and temporary CSG caches.
-		 */
-		function createCSGBrush(object)
-		{
-			var geometry = new BufferGeometry();
-			var attributes = ["position", "normal", "uv"];
-			for (var name of attributes)
-			{
-				var attribute = object.geometry.getAttribute(name);
-				if (attribute !== undefined)
-				{
-					var copy = new Float32BufferAttribute(attribute.count * attribute.itemSize, attribute.itemSize);
-					for (var i = 0; i < attribute.count; i++)
-					{
-						for (var j = 0; j < attribute.itemSize; j++)
-						{
-							copy.setComponent(i, j, attribute.getComponent(i, j));
-						}
-					}
-					geometry.setAttribute(name, copy);
-				}
-			}
-
-			if (object.geometry.index !== null)
-			{
-				geometry.setIndex(object.geometry.index.clone());
-			}
-			else
-			{
-				var indices = new Uint32Array(geometry.getAttribute("position").count);
-				for (var i = 0; i < indices.length; i++)
-				{
-					indices[i] = i;
-				}
-				geometry.setIndex(new BufferAttribute(indices, 1));
-			}
-			geometry.setDrawRange(object.geometry.drawRange.start, object.geometry.drawRange.count);
-			if (!geometry.hasAttribute("normal"))
-			{
-				geometry.computeVertexNormals();
-			}
-			if (!geometry.hasAttribute("uv"))
-			{
-				geometry.setAttribute("uv", new Float32BufferAttribute(geometry.getAttribute("position").count * 2, 2));
-			}
-
-			object.updateWorldMatrix(true, false);
-			applyCSGMatrix(geometry, object.matrixWorld);
-			var brush = new Brush(geometry, Editor.defaultMaterial);
-			brush.updateMatrixWorld(true);
-			return brush;
-		}
-
 		// Verify that the selected objects have geometry for a CSG operation.
 		function verifyCSG()
 		{
@@ -542,46 +495,60 @@ class MainMenu extends Component
 
 			var a = Editor.selection[0];
 			var b = Editor.selection[1];
-			var brushA = createCSGBrush(a);
-			var brushB = createCSGBrush(b);
-			var evaluator = new Evaluator();
-			evaluator.useGroups = false;
-
-			var result;
-			try
-			{
-				result = evaluator.evaluate(brushA, brushB, operation);
-			}
-			finally
-			{
-				brushA.disposeCacheData();
-				brushB.disposeCacheData();
-				brushA.geometry.dispose();
-				brushB.geometry.dispose();
-			}
-
-			// Store only active triangles so saving and exporting do not depend on drawRange.
-			var geometry = result.geometry;
-			var start = geometry.drawRange.start;
-			var count = geometry.drawRange.count;
-			geometry.setIndex(new BufferAttribute(geometry.index.array.slice(start, start + count), 1));
-			geometry.setDrawRange(0, Infinity);
-			geometry.clearGroups();
-
 			var scene = a.getScene();
-			scene.updateWorldMatrix(true, false);
-			var matrix = scene.matrixWorld.clone().invert().multiply(result.matrixWorld);
-			applyCSGMatrix(geometry, matrix);
+			var program = Editor.program;
+			var history = Editor.history;
+			var position = history.position;
+			var action = history.actions[position];
+			var parentA = a.parent;
+			var parentB = b.parent;
+			var geometryA = a.geometry;
+			var geometryB = b.geometry;
+			var matrixA = null;
+			var matrixB = null;
+			var sceneMatrix = null;
 
-			var mesh = new Mesh(geometry, Editor.defaultMaterial);
-			mesh.name = a.name;
+			function isCurrent()
+			{
+				a.updateWorldMatrix(true, false);
+				b.updateWorldMatrix(true, false);
+				scene.updateWorldMatrix(true, false);
+				return Editor.program === program && Editor.history === history && history.position === position && history.actions[position] === action && a.parent === parentA && b.parent === parentB && a.geometry === geometryA && b.geometry === geometryB && (matrixA === null || a.matrixWorld.equals(matrixA) && b.matrixWorld.equals(matrixB) && scene.matrixWorld.equals(sceneMatrix));
+			}
 
-			var actions = [];
-			actions.push(new RemoveAction(a));
-			actions.push(new RemoveAction(b));
-			actions.push(new AddAction(mesh, scene));
-
-			Editor.addAction(new ActionBundle(actions));
+			Editor.gui.activity.run(Locale.processingGeometry, function()
+			{
+				if (!isCurrent())
+				{
+					throw new Error(Locale.operationOutdated);
+				}
+				a.updateWorldMatrix(true, false);
+				b.updateWorldMatrix(true, false);
+				scene.updateWorldMatrix(true, false);
+				matrixA = a.matrixWorld.clone();
+				matrixB = b.matrixWorld.clone();
+				sceneMatrix = scene.matrixWorld.clone();
+				return AsyncTask.run({
+					type: "csg",
+					operation: operation,
+					a: {geometry: GeometryData.serialize(a.geometry), matrix: a.matrixWorld.toArray()},
+					b: {geometry: GeometryData.serialize(b.geometry), matrix: b.matrixWorld.toArray()},
+					sceneMatrix: scene.matrixWorld.toArray()
+				}).then(function(data)
+				{
+					if (!isCurrent())
+					{
+						throw new Error(Locale.operationOutdated);
+					}
+					var mesh = new Mesh(GeometryData.deserialize(data), Editor.defaultMaterial);
+					mesh.name = a.name;
+					Editor.addAction(new ActionBundle([new RemoveAction(a), new RemoveAction(b), new AddAction(mesh, scene)]));
+				});
+			}).catch(function(error)
+			{
+				console.error("nunuStudio: CSG operation failed", error);
+				Editor.alert(Locale.operationFailed + "\n(" + error + ")");
+			});
 		}
 
 		csg.addOption(Locale.intersect, function()
@@ -609,32 +576,30 @@ class MainMenu extends Component
 				return;
 			}
 
-			var simplifier = new SimplifyModifier();
-
-			var level = parseFloat(Editor.prompt("Simplification level in %")) / 100;
-			if (isNaN(level) || level > 100 || level < 0)
+			var level = parseFloat(Editor.prompt(Locale.simplificationLevel)) / 100;
+			if (isNaN(level) || level > 1 || level < 0)
 			{
-				Editor.alert("Level has to be a numeric value");
+				Editor.alert(Locale.invalidSimplificationLevel);
 				return;
 			}
 
 			var original = Editor.selection[0].geometry;
-
-			if (original instanceof BufferGeometry)
+			var program = Editor.program;
+			Editor.gui.activity.run(Locale.processingGeometry, function()
 			{
-				var vertices = original.getAttribute("position").array.length / 3;
-			}
-			else
+				return AsyncTask.run({type: "simplify", geometry: GeometryData.serialize(original), count: Math.ceil(original.getAttribute("position").count * level)}).then(function(data)
+				{
+					if (Editor.program !== program)
+					{
+						throw new Error(Locale.operationOutdated);
+					}
+					Editor.addObject(new Mesh(GeometryData.deserialize(data), Editor.defaultMaterial));
+				});
+			}).catch(function(error)
 			{
-				var vertices = original.vertices.length;
-			}
-
-			var geometry = simplifier.modify(original, Math.ceil(vertices * level));
-			var mesh = new Mesh(geometry, Editor.defaultMaterial);
-			Editor.addObject(mesh);
-
-			Editor.alert("Reduced from " + vertices + " to " + Math.ceil(vertices * level) + " vertex.");
-
+				console.error("nunuStudio: Simplification failed", error);
+				Editor.alert(Locale.operationFailed + "\n(" + error + ")");
+			});
 		}, Global.FILE_PATH + "icons/models/triangle.png");
 
 

@@ -1,9 +1,8 @@
-import {StaticPair} from "@as-com/pson";
-import JSZip from "jszip";
-import {Base64Utils} from "../core/utils/binary/Base64Utils.js";
 import {FileSystem} from "../core/FileSystem.js";
 import {Global} from "./Global.js";
 import {Editor} from "./Editor.js";
+import {Locale} from "./locale/LocaleManager.js";
+import {AsyncTask} from "./utils/AsyncTask.js";
 
 /**
  * Responsable for package and export of project data to different platforms.
@@ -42,7 +41,7 @@ ProjectExporters.exportCordovaProject = function(dir)
 	FileSystem.copyFile(Global.RUNTIME_PATH + "logo.png", dir + "/logo.png");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "cordova.html", dir + "/index.html");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "nunu.min.js", dir + "/nunu.min.js");
-	Editor.saveProgram(dir + "/app.nsp", true, true);
+	return Editor.saveProgram(dir + "/app.nsp", true, true);
 };
 
 /**
@@ -63,7 +62,7 @@ ProjectExporters.exportWebProject = function(dir)
 	FileSystem.copyFile(Global.RUNTIME_PATH + "logo.png", dir + "/logo.png");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "index.html", dir + "/index.html");
 	FileSystem.copyFile(Global.RUNTIME_PATH + "nunu.min.js", dir + "/nunu.min.js");
-	Editor.saveProgram(dir + "/app.nsp", true, true);
+	return Editor.saveProgram(dir + "/app.nsp", true, true);
 };
 
 /**
@@ -77,31 +76,33 @@ ProjectExporters.exportWebProject = function(dir)
  */
 ProjectExporters.exportWebProjectZip = function(fname)
 {
-	var zip = new JSZip();
-	zip.file("index.html", FileSystem.readFile(Global.RUNTIME_PATH + "index.html"));
-	zip.file("nunu.min.js", FileSystem.readFile(Global.RUNTIME_PATH + "nunu.min.js"));
-
-	var pson = new StaticPair();
-	var data = pson.toArrayBuffer(Editor.program.toJSON());
-
-	zip.file("app.nsp", Base64Utils.fromArraybuffer(data), {base64: true});
-	zip.file("logo.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "logo.png"), {base64: true});
-	zip.file("fullscreen.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "fullscreen.png"), {base64: true});
-	zip.file("vr.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "vr.png"), {base64: true});
-	zip.file("ar.png", FileSystem.readFileBase64(Global.RUNTIME_PATH + "ar.png"), {base64: true});
-
-	zip.generateAsync({type: "blob"}).then(function(content)
+	return Editor.queueSave(Locale.exportingProject, function(program)
 	{
-		var download = document.createElement("a");
-		download.download = fname;
-		download.href = window.URL.createObjectURL(content);
-		download.style.display = "none";
-		download.onclick = function()
+		var names = ["index.html", "nunu.min.js", "logo.png", "fullscreen.png", "vr.png", "ar.png"];
+		var files = {};
+		return Promise.all(names.map(function(name)
 		{
-			document.body.removeChild(this);
-		};
-		document.body.appendChild(download);
-		download.click();
+			return fetch(Global.RUNTIME_PATH + name).then(function(response)
+			{
+				if (!response.ok)
+				{
+					throw new Error("Could not load " + name + " (HTTP " + response.status + ")");
+				}
+				return response.arrayBuffer();
+			}).then(function(buffer)
+			{
+				files[name] = buffer;
+			});
+		})).then(function()
+		{
+			return Editor.serializeProgram(program);
+		}).then(function(json)
+		{
+			return AsyncTask.run({type: "zip", files: files, json: json});
+		}).then(function(buffer)
+		{
+			return AsyncTask.writeFile(fname, buffer);
+		});
 	});
 };
 
@@ -117,47 +118,49 @@ ProjectExporters.exportWebProjectZip = function(fname)
 ProjectExporters.exportNWJSProject = function(dir, target)
 {
 	// Export web project
-	ProjectExporters.exportWebProject(ProjectExporters.TEMP);
-
-	var config = Editor.program.targetConfig;
-
-	// Write package json with nwjs builder configuration
-	FileSystem.writeFile(ProjectExporters.TEMP + "/package.json", JSON.stringify(
-		{
-			name: Editor.program.name,
-			description: Editor.program.description,
-			author: Editor.program.author,
-			main: "index.html",
-			window:
-		{
-			frame: config.desktop.frame,
-			fullscreen: config.desktop.fullscreen,
-			resizable: config.desktop.resizable
-		},
-			webkit:
-		{plugin: false},
-			build:
-		{
-			output: dir,
-			outputPattern: "${PLATFORM}-${ARCH}",
-			packed: true,
-			// targets: ["zip", "nsis7z"],
-			win:
-			{
-				productName: Editor.program.name,
-				companyName: Editor.program.author
-			}
-		}
-		}));
-
-	// Build application
-	var system = window.require("child_process");
-
-	// Delete temporary folders
-	if (FileSystem.fileExists(ProjectExporters.TEMP))
+	return ProjectExporters.exportWebProject(ProjectExporters.TEMP).then(function()
 	{
-		FileSystem.deleteFolder(ProjectExporters.TEMP);
-	}
+
+		var config = Editor.program.targetConfig;
+
+		// Write package json with nwjs builder configuration
+		FileSystem.writeFile(ProjectExporters.TEMP + "/package.json", JSON.stringify(
+			{
+				name: Editor.program.name,
+				description: Editor.program.description,
+				author: Editor.program.author,
+				main: "index.html",
+				window:
+			{
+				frame: config.desktop.frame,
+				fullscreen: config.desktop.fullscreen,
+				resizable: config.desktop.resizable
+			},
+				webkit:
+			{plugin: false},
+				build:
+			{
+				output: dir,
+				outputPattern: "${PLATFORM}-${ARCH}",
+				packed: true,
+				// targets: ["zip", "nsis7z"],
+				win:
+				{
+					productName: Editor.program.name,
+					companyName: Editor.program.author
+				}
+			}
+			}));
+
+		// Build application
+		var system = window.require("child_process");
+
+		// Delete temporary folders
+		if (FileSystem.fileExists(ProjectExporters.TEMP))
+		{
+			FileSystem.deleteFolder(ProjectExporters.TEMP);
+		}
+	});
 };
 
 /**
@@ -169,7 +172,7 @@ ProjectExporters.exportNWJSProject = function(dir, target)
  */
 ProjectExporters.exportWindows = function(dir)
 {
-	ProjectExporters.exportNWJSProject(dir, "win-x64");
+	return ProjectExporters.exportNWJSProject(dir, "win-x64");
 };
 
 /**
@@ -181,7 +184,7 @@ ProjectExporters.exportWindows = function(dir)
  */
 ProjectExporters.exportLinux = function(dir)
 {
-	ProjectExporters.exportNWJSProject(dir, "linux-x64");
+	return ProjectExporters.exportNWJSProject(dir, "linux-x64");
 };
 
 /**
@@ -193,7 +196,7 @@ ProjectExporters.exportLinux = function(dir)
  */
 ProjectExporters.exportMacOS = function(dir)
 {
-	ProjectExporters.exportNWJSProject(dir, "mac-x64");
+	return ProjectExporters.exportNWJSProject(dir, "mac-x64");
 };
 
 /**
@@ -232,9 +235,7 @@ ProjectExporters.exportAndroid = function(mode, outputPath)
 		console.error("nunuStudio: Failed to create cordova project.");
 	}
 
-	ProjectExporters.exportCordovaProject(ProjectExporters.TEMP + "/www");
-
-	setTimeout(function()
+	return ProjectExporters.exportCordovaProject(ProjectExporters.TEMP + "/www").then(function()
 	{
 		// Android platform project
 		var output = system.execSync("cordova platform add android", {cwd: ProjectExporters.TEMP}).toString();
@@ -322,7 +323,7 @@ ProjectExporters.exportAndroid = function(mode, outputPath)
 		clenanUp();
 
 		Editor.alert("Android project exported!");
-	}, 500);
+	});
 };
 
 export {ProjectExporters};
