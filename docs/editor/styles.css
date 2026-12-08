@@ -1,3 +1,46 @@
+.activity-bar
+{
+	position: fixed !important;
+	right: 12px;
+	bottom: 12px;
+	z-index: 190;
+	max-width: calc(100vw - 48px);
+	padding: 9px 12px 13px;
+	border: 1px solid var(--box-color);
+	border-radius: 4px;
+	background: var(--bar-color);
+	color: var(--font-main-color);
+	box-shadow: 0 2px 8px var(--color-black-alpha-20);
+	pointer-events: none;
+}
+
+.activity-bar::after
+{
+	content: "";
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	width: 40%;
+	height: 3px;
+	background: var(--color-graph);
+	animation: activity-progress 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes activity-progress
+{
+	from { transform: translateX(0); }
+	to { transform: translateX(150%); }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+	.activity-bar::after
+	{
+		width: 100%;
+		animation: none;
+	}
+}
+
 body
 {
 	-webkit-touch-callout: none;
@@ -5,7 +48,7 @@ body
 	-khtml-user-select: none;
 	-moz-user-select: none;
 	-ms-user-select: none;
-	user-select: none; 
+	user-select: none;
 	-webkit-scrollbar;
 }
 
@@ -14,7 +57,7 @@ select {
 	-webkit-appearance: none;
 }
 
-/* Webkit color input border */ 
+/* Webkit color input border */
 input[type="color"] {
 	-webkit-appearance: none;
 	border: none;
@@ -61,9 +104,9 @@ input:-webkit-autofill:active
 	transition-delay: 9999s;
 }
 
-input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button
-{ 
+{
 	-webkit-appearance: none;
 	margin: 0;
 }

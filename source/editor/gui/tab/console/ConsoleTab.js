@@ -10,6 +10,9 @@ import {SearchBox} from "../../../components/SearchBox.js";
 import {ContextMenu} from "../../../components/dropdown/ContextMenu.js";
 import {DocumentBody} from "../../../components/DocumentBody.js";
 import {Component} from "../../../components/Component.js";
+import {ButtonText} from "../../../components/buttons/ButtonText.js";
+import {ConsoleInspector} from "./ConsoleInspector.js";
+import {ConsoleSuggestions} from "./ConsoleSuggestions.js";
 
 /**
  * Console tab is used for the user to access the system console output (that can be also accessed from the dev tools console).
@@ -38,12 +41,60 @@ class ConsoleTab extends TabComponent
 		this.history = [];
 
 		/**
+		 * Retained output entries, bounded to keep long sessions responsive.
+		 *
+		 * @property entries
+		 * @type {Array}
+		 */
+		this.entries = [];
+
+		/**
 		 * History pointer for navigation of the history using the up arrow in the console input box.
 		 * 
 		 * @attribute historyPointer
 		 * @type {number}
 		 */
-		this.historyPointer = -1;
+		this.historyPointer = 0;
+
+		/**
+		 * Unsubmitted input preserved while navigating command history.
+		 *
+		 * @property historyDraft
+		 * @type {string}
+		 */
+		this.historyDraft = "";
+
+		/**
+		 * Open message group containers.
+		 *
+		 * @property groups
+		 * @type {Array}
+		 */
+		this.groups = [];
+
+		/**
+		 * Start times for named console timers.
+		 *
+		 * @property timers
+		 * @type {Map}
+		 */
+		this.timers = new Map();
+
+		/**
+		 * Named console counters.
+		 *
+		 * @property counters
+		 * @type {Map}
+		 */
+		this.counters = new Map();
+
+		/**
+		 * Installed wrappers, used to restore only handlers owned by this tab.
+		 *
+		 * @property wrappers
+		 * @type {Object}
+		 */
+		this.wrappers = {};
 
 		/**
 		 * Stores a pointer to the original console functions.
@@ -53,14 +104,11 @@ class ConsoleTab extends TabComponent
 		 * @attribute handlers
 		 * @type {Object}
 		 */
-		this.handlers = 
-	{
-		log: window.console.log,
-		info: window.console.info,
-		warn: window.console.warn,
-		error: window.console.error,
-		clear: window.console.clear
-	};
+		this.handlers = {};
+		["log", "info", "debug", "warn", "error", "clear", "dir", "dirxml", "table", "trace", "assert", "group", "groupCollapsed", "groupEnd", "count", "countReset", "time", "timeLog", "timeEnd"].forEach(function(method)
+		{
+			self.handlers[method] = window.console[method];
+		});
 
 		/**
 		 * Indicates if the virtual console is enable or disable.
@@ -68,7 +116,36 @@ class ConsoleTab extends TabComponent
 		 * @attribute enable
 		 * @type {boolean} 
 		 */
-		this.enabled = true;
+		this.enabled = false;
+
+		/**
+		 * Global failures captured without replacing the browser's error handlers.
+		 *
+		 * @property onError
+		 * @type {Function}
+		 */
+		this.onError = function(event)
+		{
+			self.error([event.error || event.message + " (" + event.filename + ":" + event.lineno + ":" + event.colno + ")"]);
+		};
+		this.onRejection = function(event)
+		{
+			self.error([Locale.consoleUnhandledRejection, event.reason]);
+		};
+
+		/**
+		 * Toolbar containing output controls.
+		 *
+		 * @property bar
+		 * @type {Component}
+		 */
+		this.bar = new Component(this);
+		this.bar.element.style.backgroundColor = "var(--bar-color)";
+		var clear = new ButtonText(this.bar);
+		clear.setText(Locale.clear);
+		clear.size.set(60, 25);
+		clear.updateInterface();
+		clear.setOnClick(function() {self.clear();});
 
 		/**
 		 * Search box to filter console content.
@@ -93,9 +170,10 @@ class ConsoleTab extends TabComponent
 		 * @type {Component}
 		 */
 		this.content = document.createElement("div");
+		this.content.className = "console-content";
 		this.content.style.position = "absolute";
 		this.content.style.overflow = "auto";
-		this.content.style.top = "0px";
+		this.content.style.top = "25px";
 		this.content.style.left = "0px";
 		this.content.oncontextmenu = function(event)
 		{
@@ -143,7 +221,7 @@ class ConsoleTab extends TabComponent
 			indentWithTabs: false,
 			keyMap: Editor.settings.code.keymap,
 			lineNumbers: false,
-			lineWrapping: false,
+			lineWrapping: true,
 			matchBrackets: true,
 			mode: "javascript",
 			styleActiveLine: false,
@@ -156,11 +234,7 @@ class ConsoleTab extends TabComponent
 			wholeLineUpdateBefore: false,
 			showMatchesOnScrollbar: false,
 			lint: false,
-			hintOptions:
-		{
-			hint: CodeMirror.hint.anyword,
-			completeSingle: false
-		}
+			hintOptions: {completeSingle: false}
 		});
 
 		/**
@@ -174,21 +248,26 @@ class ConsoleTab extends TabComponent
 				caseInsensitive: false,
 				defs: Editor.ternDefinitions
 			});
+		this.code.getInputField().setAttribute("aria-label", Locale.consoleCommand);
+		this.input.title = Locale.consoleShortcuts;
 
-		this.code.on("keypress", function(cm, event)
+		var hint = function(cm, callback)
 		{
-			var typed = String.fromCharCode(event.charCode);
+			ConsoleSuggestions.getHints(cm, callback, self.server);
+		};
+		hint.async = true;
+		this.code.setOption("hintOptions", {hint: hint, completeSingle: false});
 
-			if (/[\w\.]/.exec(typed))
+		this.code.on("inputRead", function(cm, change)
+		{
+			if (change.origin !== "complete" && /[$\w.]$/.test(change.text.join("\n")) && !cm.state.completionActive)
 			{
-				self.server.complete(cm);
-
-				// If there is no tern sugestion suggest known words
-				if (!cm.state.completionActive || !cm.state.completionActive.widget)
-				{
-					CodeMirror.commands.autocomplete(cm, null);
-				}
+				cm.showHint();
 			}
+		});
+		this.code.on("changes", function()
+		{
+			self.updateSize();
 		});
 
 		this.code.setOption("extraKeys",
@@ -198,13 +277,12 @@ class ConsoleTab extends TabComponent
 					self.runCommand(self.code.getValue());
 					self.code.setValue("");
 				},
-				"Up": function()
-				{
-					if (self.history.length > 0 && self.historyPointer > 0)
-					{
-						self.setText(self.history[self.historyPointer--]);
-					}
-				}
+				"Shift-Enter": "newlineAndIndent",
+				"Ctrl-Space": function(cm) {cm.showHint();},
+				"Tab": function(cm) {cm.showHint();},
+				"Up": function(cm) {return self.navigateHistory(cm, -1);},
+				"Down": function(cm) {return self.navigateHistory(cm, 1);},
+				"Ctrl-L": function() {self.clear();}
 			});
 
 		this.input.oncontextmenu = function(event)
@@ -238,187 +316,384 @@ class ConsoleTab extends TabComponent
 			context.updateInterface();
 		};
 
-		this.useConsole(this.enabled);
+		this.useConsole(true);
 	}
 
 	/**
-	 * Run a user command from the console, commands are regular code, they have access to the global application space.
+	 * Navigate history at the first or last input line, preserving the current draft.
 	 *
-	 * Its possible to create global variables and access enviroments varibles for the program loaded into the platform.
+	 * @method navigateHistory
+	 * @param {CodeMirror} code Command editor.
+	 * @param {number} direction History direction.
+	 * @return {Object} CodeMirror.Pass when ordinary cursor movement is needed.
+	 */
+	navigateHistory(code, direction)
+	{
+		var cursor = code.getCursor();
+		if (this.history.length === 0 || code.somethingSelected() || direction < 0 && cursor.line !== 0 || direction > 0 && cursor.line !== code.lastLine())
+		{
+			return CodeMirror.Pass;
+		}
+		if (this.historyPointer === this.history.length)
+		{
+			this.historyDraft = code.getValue();
+		}
+		this.historyPointer = Math.max(0, Math.min(this.history.length, this.historyPointer + direction));
+		code.setValue(this.historyPointer === this.history.length ? this.historyDraft : this.history[this.historyPointer]);
+		code.setCursor(code.lineCount() - 1, code.getLine(code.lineCount() - 1).length);
+	}
+
+	/**
+	 * Evaluate a command in the global application scope and display its result.
 	 *
 	 * @method runCommand
+	 * @param {string} code JavaScript command.
 	 */
-	runCommand(code) 
+	runCommand(code)
 	{
-		var container = document.createElement("div");
-		container.style.paddingLeft = "5px";
-		container.style.paddingTop = "5px";
-		container.style.paddingBottom = "5px";
-		CodeMirror.runMode(code, "javascript", container, {
-			mode: "javascript",
-			tabSize: Editor.settings.code.tabSize,
-			theme: Editor.settings.code.theme
-		});
-		this.content.appendChild(container);
-	
+		if (code.trim() === "")
+		{
+			return;
+		}
+		var command = document.createElement("span");
+		CodeMirror.runMode(code, "javascript", command);
+		this.write([], "command", command);
+		if (this.history[this.history.length - 1] !== code)
+		{
+			this.history.push(code);
+		}
+		this.historyPointer = this.history.length;
+		this.historyDraft = "";
 		try
 		{
 			window.program = Editor.program;
-			var result = eval.call(window, code);
-			if (result !== undefined) 
-			{
-				console.log(result);
-			}
+			this.write([eval.call(window, code)], "result");
 		}
-		catch (e)
+		catch (error)
 		{
-			console.error(e);
+			console.error(error);
 		}
-
-		this.history.push(code);
-		this.historyPointer = this.history.length - 1;
 	}
 
-
 	/**
-	 * Use this console as the predefined console.
+	 * Install or restore console methods and global error listeners.
 	 *
-	 * Overrides the browser provided window.console methods and displays the logs in this tab.
+	 * Native logging always receives the original arguments, even if inspection fails.
 	 *
 	 * @method useConsole
-	 * @param {boolean} enabled
+	 * @param {boolean} enabled Whether to capture browser console calls.
 	 */
-	useConsole(enabled) 
+	useConsole(enabled)
 	{
-		var self = this;
-
-		this.enabled = enabled;
-
-		if (this.enabled)
+		if (this.enabled === enabled)
 		{
-			window.console.log = function()
+			return;
+		}
+		this.enabled = enabled;
+		var self = this;
+		Object.keys(this.handlers).forEach(function(method)
+		{
+			if (enabled)
 			{
-				self.log(arguments);
-				self.handlers.log.apply(null, arguments);
-			};
-
-			window.console.warn = function()
+				self.handlers[method] = window.console[method];
+				self.wrappers[method] = function()
+				{
+					var args = Array.prototype.slice.call(arguments);
+					var native = self.handlers[method];
+					var result = typeof native === "function" ? native.apply(window.console, args) : null;
+					if (!self.capturing)
+					{
+						self.capturing = true;
+						try
+						{
+							self.capture(method, args);
+						}
+						catch (error)
+						{
+							self.handlers.error.call(window.console, error);
+						}
+						finally
+						{
+							self.capturing = false;
+						}
+					}
+					return result;
+				};
+				window.console[method] = self.wrappers[method];
+			}
+			else if (window.console[method] === self.wrappers[method])
 			{
-				self.warn(arguments);
-				self.handlers.warn.apply(null, arguments);
-			};
-
-			window.console.error = function()
-			{
-				self.error(arguments);
-				self.handlers.error.apply(null, arguments);
-			};
-
-			window.console.clear = function()
-			{
-				self.clear(arguments);
-				self.handlers.clear.apply(null, arguments);
-			};
+				window.console[method] = self.handlers[method];
+			}
+		});
+		if (enabled)
+		{
+			window.addEventListener("error", this.onError);
+			window.addEventListener("unhandledrejection", this.onRejection);
 		}
 		else
 		{
-			window.console.log = self.handlers.log;
-			window.console.warn = self.handlers.warn;
-			window.console.error = self.handlers.error;
-			window.console.clear = self.handlers.clear;
+			window.removeEventListener("error", this.onError);
+			window.removeEventListener("unhandledrejection", this.onRejection);
+			this.groups = [];
+			this.timers.clear();
+			this.counters.clear();
 		}
 	}
 
 	/**
-	 * Show a log messsage in the console.
+	 * Handle the supported Console API methods.
 	 *
-	 * The content is display using different element depending on its type.
+	 * @method capture
+	 * @param {string} method Console method.
+	 * @param {Array} args Original arguments.
+	 */
+	capture(method, args)
+	{
+		if (method === "clear")
+		{
+			this.clear();
+		}
+		else if (method === "assert")
+		{
+			if (!args[0])
+			{
+				this.write([Locale.consoleAssertion].concat(ConsoleInspector.formatArguments(args.slice(1))), "error");
+			}
+		}
+		else if (method === "groupEnd")
+		{
+			this.groups.pop();
+		}
+		else if (method === "group" || method === "groupCollapsed")
+		{
+			var entry = this.write(args, "group-entry");
+			var group = document.createElement("details");
+			group.className = "console-group";
+			group.open = method === "group";
+			var summary = document.createElement("summary");
+			summary.appendChild(entry.firstChild);
+			group.appendChild(summary);
+			var content = document.createElement("div");
+			content.className = "console-group-content";
+			group.appendChild(content);
+			entry.appendChild(group);
+			this.groups.push(content);
+		}
+		else if (method === "table")
+		{
+			this.write([], "log", ConsoleInspector.createTable(args[0], args[1]));
+		}
+		else if (method === "count" || method === "countReset")
+		{
+			var label = args.length === 0 ? "default" : String(args[0]);
+			if (method === "countReset")
+			{
+				if (this.counters.has(label))
+				{
+					this.counters.delete(label);
+				}
+				else
+				{
+					this.warn([Locale.consoleCounterMissing, label]);
+				}
+			}
+			else
+			{
+				var count = (this.counters.get(label) || 0) + 1;
+				this.counters.set(label, count);
+				this.write([label + ": " + count], "log");
+			}
+		}
+		else if (method === "time" || method === "timeLog" || method === "timeEnd")
+		{
+			var label = args.length === 0 ? "default" : String(args[0]);
+			if (method === "time")
+			{
+				if (!this.timers.has(label))
+				{
+					this.timers.set(label, performance.now());
+				}
+				else
+				{
+					this.warn([Locale.consoleTimerExists, label]);
+				}
+			}
+			else if (this.timers.has(label))
+			{
+				this.write([label + ": " + (performance.now() - this.timers.get(label)).toFixed(3) + " ms"].concat(args.slice(1)), "log");
+				if (method === "timeEnd")
+				{
+					this.timers.delete(label);
+				}
+			}
+			else
+			{
+				this.warn([Locale.consoleTimerMissing, label]);
+			}
+		}
+		else if (method === "trace")
+		{
+			this.write(args.concat([ConsoleTab.getStackTrace().slice(2).join("\n")]), "log");
+		}
+		else
+		{
+			this.write(args, method);
+		}
+	}
+
+	/**
+	 * Append one entry per call, preserving arguments and the reader's scroll position.
 	 *
-	 * Multiple objects are shown in different lines.
+	 * @method write
+	 * @param {Array} args Values to display.
+	 * @param {string} level Message level.
+	 * @param {Element} node Optional preformatted content.
+	 * @return {Element} Console entry.
+	 */
+	write(args, level, node)
+	{
+		var follow = this.content.scrollHeight - this.content.scrollTop - this.content.clientHeight < 30;
+		var entry = document.createElement("div");
+		entry.className = "console-entry console-" + level;
+		var values = document.createElement("div");
+		values.className = "console-arguments";
+		if (node)
+		{
+			values.appendChild(node);
+		}
+		else
+		{
+			ConsoleInspector.formatArguments(args).forEach(function(value)
+			{
+				values.appendChild(ConsoleTab.createMessage(value));
+			});
+		}
+		entry.appendChild(values);
+		if (this.entries.length >= 1000)
+		{
+			this.entries.shift().remove();
+		}
+		while (this.groups.length > 0 && !this.content.contains(this.groups[this.groups.length - 1]))
+		{
+			this.groups.pop();
+		}
+		var parent = this.groups.length > 0 ? this.groups[this.groups.length - 1] : this.content;
+		parent.appendChild(entry);
+		this.entries.push(entry);
+		var search = this.search.search.getText();
+		if (search !== "")
+		{
+			this.filterByName(search);
+		}
+		if (follow)
+		{
+			this.content.scrollTop = this.content.scrollHeight;
+		}
+		return entry;
+	}
+
+	/**
+	 * Display an ordinary console message.
+	 *
+	 * @method log
+	 * @param {Array} args Console arguments.
+	 */
+	log(args)
+	{
+		this.write(args, "log");
+	}
+
+	/**
+	 * Display a console warning.
 	 *
 	 * @method warn
+	 * @param {Array} args Console arguments.
 	 */
-	log(args) 
+	warn(args)
 	{
-		for (var i = 0; i < args.length; i++)
-		{
-			this.content.appendChild(ConsoleTab.createMessage(args[i]));
-		}
-
-		// TODO <REMOVE CODE>
-		// var stack = ConsoleTab.getStackTrace();
-		// this.handlers.log(stack, stack[2]);
-		// TODO <CHECK IF THIS Class is a part of the call stack to detect recursion>
-
-		this.content.appendChild(ConsoleTab.createBar());
-		this.content.scrollTop = Number.MAX_SAFE_INTEGER;
+		this.write(args, "warn");
 	}
 
 	/**
-	 * Show an warning message from a console.warn() call.
-	 *
-	 * @method warn
-	 */
-	warn(args) 
-	{
-		for (var i = 0; i < args.length; i++)
-		{
-			var log = ConsoleTab.createMessage(args[i]);
-			log.style.color = "var(--color-console-warn)";
-			log.style.backgroundColor = "var(--color-console-warn-background)";
-			this.content.appendChild(log);
-		}
-
-		this.content.appendChild(ConsoleTab.createBar());
-		this.content.scrollTop = Number.MAX_SAFE_INTEGER;
-	}
-
-	/**
-	 * Show an error message from a console.error() call.
+	 * Display a console error, retaining its stack and properties.
 	 *
 	 * @method error
+	 * @param {Array} args Console arguments.
 	 */
-	error(args) 
+	error(args)
 	{
-		for (var i = 0; i < args.length; i++)
-		{
-			var log = ConsoleTab.createMessage(args[i]);
-			log.style.color = "var(--color-console-error)";
-			log.style.backgroundColor = "var(--color-console-error-background)";
-			this.content.appendChild(log);
-		}
-
-		this.content.appendChild(ConsoleTab.createBar());
-		this.content.scrollTop = Number.MAX_SAFE_INTEGER;
+		this.write(args, "error");
 	}
 
 	/**
-	 * Clear content from the console, remove all nodes created and reset GUI.
+	 * Filter existing and incoming entries, retaining matching group paths.
 	 *
-	 * @method clear 
+	 * @method filterByName
+	 * @param {string} text Search text.
 	 */
-	clear() 
+	filterByName(text)
 	{
-		this.history = [];
-
-		while (this.content.hasChildNodes())
+		text = text.toLowerCase();
+		this.entries.forEach(function(entry)
 		{
-    	this.content.removeChild(this.content.lastChild);
-		}
+			entry.style.display = text === "" || entry.textContent.toLowerCase().indexOf(text) !== -1 ? "" : "none";
+			var group = entry.querySelector(".console-group");
+			if (group !== null)
+			{
+				if (text !== "")
+				{
+					if (group.consoleOpen === undefined)
+					{
+						group.consoleOpen = group.open;
+					}
+					group.open = true;
+				}
+				else if (group.consoleOpen !== undefined)
+				{
+					group.open = group.consoleOpen;
+					delete group.consoleOpen;
+				}
+			}
+		});
+	}
 
-		this.content.scrollTop = Number.MAX_SAFE_INTEGER;
+	/**
+	 * Clear output and group nesting while preserving command history.
+	 *
+	 * @method clear
+	 */
+	clear()
+	{
+		this.content.textContent = "";
+		this.groups = [];
+		this.entries = [];
+	}
+
+	destroy()
+	{
+		this.useConsole(false);
+		this.code.closeHint();
+		this.server.destroy();
+		this.clear();
+		super.destroy();
 	}
 
 	updateSize() 
 	{
 		super.updateSize();
 
-		this.content.style.height = this.size.y - 30 + "px";
+		var inputHeight = Math.min(120, Math.max(30, this.code.lineCount() * this.code.defaultTextHeight() + 10));
+		this.bar.size.set(this.size.x, 25);
+		this.bar.updateInterface();
+		this.search.size.x = Math.min(200, Math.max(50, this.size.x - 65));
+		this.search.updateInterface();
+		this.content.style.height = Math.max(0, this.size.y - inputHeight - 25) + "px";
 		this.content.style.width = this.size.x + "px";
 
-		this.input.style.height = "30px";
+		this.input.style.height = inputHeight + "px";
 		this.input.style.width = this.size.x + "px";
-		this.code.setSize(this.size.x, 30);
+		this.code.setSize(this.size.x, inputHeight);
 	}
 
 }
@@ -453,40 +728,25 @@ ConsoleTab.getStackTrace = function()
 };
 
 /**
- * Create a new log division element and fill with information from the object.
- *
- * Checks the type of the object and creates the log accordingly.
+ * Create the existing engine-specific resource, vector or matrix preview.
  * 
  * @static
- * @method createMessage
+ * @method createPreview
  * @param {Object} object Object to be logged into the console.
  * @return {Element} Element created.
  */
-ConsoleTab.createMessage = function(object)
+ConsoleTab.createPreview = function(object)
 {
 	var log = document.createElement("div");
 	log.style.width = "100%";
 	log.style.color = "var(--color-light)";
+	var flags = ["isVector2", "isVector3", "isVector4", "isQuaternion"].map(function(key)
+	{
+		var descriptor = ConsoleInspector.getDescriptor(object, key);
+		return descriptor !== null && descriptor.value === true;
+	});
 
-	if (object === undefined)
-	{
-		var container = document.createElement("div");
-		container.style.paddingLeft = "5px";
-		container.style.paddingTop = "5px";
-		container.style.paddingBottom = "5px";
-		container.appendChild(document.createTextNode("undefined"));
-		log.appendChild(container);
-	}
-	else if (object === null)
-	{
-		var container = document.createElement("div");
-		container.style.paddingLeft = "5px";
-		container.style.paddingTop = "5px";
-		container.style.paddingBottom = "5px";
-		container.appendChild(document.createTextNode("null"));
-		log.appendChild(container);
-	}
-	else if (object instanceof Image)
+	if (object instanceof Image)
 	{
 		var preview = document.createElement("img");
 		preview.src = object.data;
@@ -563,7 +823,7 @@ ConsoleTab.createMessage = function(object)
 
 		log.appendChild(table);
 	}
-	else if (object.isVector2)
+	else if (flags[0])
 	{
 		var table = document.createElement("table");
 		table.style.display = "inline-block";
@@ -578,7 +838,7 @@ ConsoleTab.createMessage = function(object)
 
 		log.appendChild(table);
 	}
-	else if (object.isVector3)
+	else if (flags[1])
 	{
 		var table = document.createElement("table");
 		table.style.display = "inline-block";
@@ -595,7 +855,7 @@ ConsoleTab.createMessage = function(object)
 
 		log.appendChild(table);
 	}
-	else if (object.isVector4 || object.isQuaternion)
+	else if (flags[2] || flags[3])
 	{
 		var table = document.createElement("table");
 		table.style.display = "inline-block";
@@ -645,60 +905,41 @@ ConsoleTab.createMessage = function(object)
 
 		log.appendChild(table);
 	}
-	else if (object instanceof Error)
-	{
-		var container = document.createElement("div");
-		container.style.paddingLeft = "5px";
-		container.style.paddingTop = "5px";
-		container.style.paddingBottom = "5px";
-		container.appendChild(document.createTextNode(object = object.message));
-		log.appendChild(container);
-	}
-	else if (object instanceof Object)
-	{
-		var container = document.createElement("div");
-		container.style.paddingLeft = "5px";
-		container.style.paddingTop = "5px";
-		container.style.paddingBottom = "5px";
-
-		try
-		{
-			container.appendChild(document.createTextNode(JSON.stringify(object, null, "\t")));
-		}
-		catch (e)
-		{
-			container.appendChild(document.createTextNode(object));
-		}
-
-		log.appendChild(container);
-	}
-	else
-	{
-		var container = document.createElement("div");
-		container.style.paddingLeft = "5px";
-		container.style.paddingTop = "5px";
-		container.style.paddingBottom = "5px";
-		container.appendChild(document.createTextNode(object));
-		log.appendChild(container);
-	}
-
 	return log;
 };
 
 /**
- * Create a separator bar division.
+ * Create an inspectable message, preserving engine-specific visual previews.
  *
  * @static
- * @method createBar
- * @return {Element} Element created.
+ * @method createMessage
+ * @param {Object} object Logged value.
+ * @return {Element} Value and optional preview.
  */
-ConsoleTab.createBar = function()
+ConsoleTab.createMessage = function(object)
 {
-	var bar = document.createElement("div");
-	bar.style.width = "100%";
-	bar.style.height = "1px";
-	bar.style.backgroundColor = "var(--bar-color)";
-	return bar;
+	var value = ConsoleInspector.createValue(object);
+	if (object === null || typeof object !== "object")
+	{
+		return value;
+	}
+	try
+	{
+		var vector = ["isVector2", "isVector3", "isVector4", "isQuaternion"].some(function(key)
+		{
+			var descriptor = ConsoleInspector.getDescriptor(object, key);
+			return descriptor !== null && descriptor.value === true;
+		});
+		if (object instanceof Image || object instanceof Texture || object instanceof Material || object instanceof Matrix3 || object instanceof Matrix4 || vector)
+		{
+			value.appendChild(ConsoleTab.createPreview(object));
+		}
+	}
+	catch (error)
+	{
+		// Objects remain inspectable when a GPU preview is unavailable.
+	}
+	return value;
 };
 
 export {ConsoleTab};

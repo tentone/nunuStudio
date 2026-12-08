@@ -19,6 +19,7 @@
 		"docs-jsdoc": "jsdoc -d jsdocs -r ./source/core",
 		"docs": "yuidoc -o ./docs/docs  -N -C -t  ./source/theme-docs -x lib ./source/core/",
 		"pub": "npm publish --access public .",
+		"package": "node scripts/Package.js",
 		"test": "npm run test:static && npm run test:e2e",
 		"test:static": "node test/static/check.mjs",
 		"test:e2e": "playwright test --project=current",
