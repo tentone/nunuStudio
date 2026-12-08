@@ -38,7 +38,7 @@ class SSAONOHPass extends Pass
 		this.depthTexture = new DepthTexture();
 		this.depthTexture.type = UnsignedShortType;
 		this.depthTexture.minFilter = NearestFilter;
-		this.depthTexture.maxFilter = NearestFilter;
+		this.depthTexture.magFilter = NearestFilter;
 
 		/**
 		 * Normal rendering material.
@@ -171,7 +171,14 @@ class SSAONOHPass extends Pass
 			get: function() {return self._kernelSize;},
 			set: function(value)
 			{
-				self._kernelSize = value;
+				self._kernelSize = Math.max(1, Math.floor(value));
+				self.kernel.length = 0;
+				self.ssaoMaterial.defines.KERNEL_SIZE = self._kernelSize;
+				self.ssaoMaterial.needsUpdate = true;
+				if (self.noiseTexture !== null)
+				{
+					self.noiseTexture.dispose();
+				}
 				self.generateSampleKernel();
 				self.generateRandomKernelRotations();
 				self.ssaoMaterial.uniforms["tNoise"].value = self.noiseTexture;
@@ -182,8 +189,8 @@ class SSAONOHPass extends Pass
 
 		this.kernelSize = 64;
 		this.kernelRadius = 8;
-		this.minDistance = 0.1;
-		this.maxDistance = 1000;
+		this.minDistance = 0.005;
+		this.maxDistance = 0.05;
 	}
 
 	/** 
@@ -252,16 +259,31 @@ class SSAONOHPass extends Pass
 		renderer.setClearAlpha(1.0);
 
 		// Render normals
+		var overrideMaterial = scene.overrideMaterial;
+		var background = scene.background;
+		scene.background = null;
 		scene.overrideMaterial = this.normalMaterial;
+		var perspective = camera.isPerspectiveCamera ? 1 : 0;
+		if (this.ssaoMaterial.defines.PERSPECTIVE_CAMERA !== perspective)
+		{
+			this.ssaoMaterial.defines.PERSPECTIVE_CAMERA = perspective;
+			this.ssaoMaterial.needsUpdate = true;
+		}
 		renderer.setRenderTarget(this.normalRenderTarget);
 		renderer.clear(true, true, true);
-		renderer.render(scene, camera);
+		try
+		{
+			renderer.render(scene, camera);
+		}
+		finally
+		{
+			scene.overrideMaterial = overrideMaterial;
+			scene.background = background;
+		}
 
-		scene.overrideMaterial = null;
 
 		// Render SSAO
 		this.ssaoMaterial.uniforms["tDepth"].value = this.depthTexture;
-		this.ssaoMaterial.uniforms["tDiffuse"].value = readBuffer.texture;
 		this.ssaoMaterial.uniforms["cameraNear"].value = camera.near;
 		this.ssaoMaterial.uniforms["cameraFar"].value = camera.far;
 		this.ssaoMaterial.uniforms["cameraProjectionMatrix"].value.copy(camera.projectionMatrix);
@@ -333,6 +355,8 @@ class SSAONOHPass extends Pass
 		this.normalMaterial.dispose();
 		this.blurMaterial.dispose();
 		this.copyMaterial.dispose();
+		this.ssaoMaterial.dispose();
+		this.noiseTexture.dispose();
 	}
 
 	/**

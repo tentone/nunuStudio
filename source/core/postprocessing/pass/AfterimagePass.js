@@ -102,6 +102,15 @@ class AfterimagePass extends Pass
 		renderer.render(this.scene, this.camera);
 	}
 
+	dispose()
+	{
+		this.textureComp.dispose();
+		this.textureOld.dispose();
+		this.shaderMaterial.dispose();
+		this.basicMaterial.dispose();
+		super.dispose();
+	}
+
 	setSize(width, height)
 	{
 		this.textureComp.setSize(width, height);

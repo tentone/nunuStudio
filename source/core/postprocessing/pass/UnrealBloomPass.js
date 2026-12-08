@@ -22,6 +22,7 @@ class UnrealBloomPass extends Pass
 		super();
 
 		this.type = "UnrealBloom";
+		this.needsSwap = false;
 
 		// Render targets for passes
 		this.renderTargetsHorizontal = [];
@@ -136,7 +137,7 @@ class UnrealBloomPass extends Pass
 				threshold:
 		{
 			get: function() {return this.highPassUniforms["luminosityThreshold"].value;},
-			set: function(value) {this.highPassUniforms["luminosityThreshold"].value;}
+			set: function(value) {this.highPassUniforms["luminosityThreshold"].value = value;}
 		},
 
 				/**
@@ -148,7 +149,7 @@ class UnrealBloomPass extends Pass
 				smooth:
 		{
 			get: function() {return this.highPassUniforms["smoothWidth"].value;},
-			set: function(value) {this.highPassUniforms["smoothWidth"].value;}
+			set: function(value) {this.highPassUniforms["smoothWidth"].value = value;}
 		},
 
 				/**
@@ -160,7 +161,7 @@ class UnrealBloomPass extends Pass
 				bloomFactors:
 		{
 			get: function() {return this.compositeMaterial.uniforms["bloomFactors"].value;},
-			set: function(value) {this.compositeMaterial.uniforms["bloomFactors"].value;}
+			set: function(value) {this.compositeMaterial.uniforms["bloomFactors"].value = value;}
 		},
 
 				/**
@@ -188,12 +189,21 @@ class UnrealBloomPass extends Pass
 			this.renderTargetsVertical[i].dispose();
 		}
 		this.renderTargetBright.dispose();
+		this.materialHighPassFilter.dispose();
+		this.compositeMaterial.dispose();
+		this.materialCopy.dispose();
+		this.basic.dispose();
+		for (var i = 0; i < this.separableBlurMaterials.length; i++)
+		{
+			this.separableBlurMaterials[i].dispose();
+		}
+		super.dispose();
 	}
 
 	setSize(width, height)
 	{
-		var resx = Math.round(width / 2);
-		var resy = Math.round(height / 2);
+		var resx = Math.max(1, Math.round(width / 2));
+		var resy = Math.max(1, Math.round(height / 2));
 
 		this.renderTargetBright.setSize(resx, resy);
 
@@ -203,8 +213,8 @@ class UnrealBloomPass extends Pass
 			this.renderTargetsVertical[i].setSize(resx, resy);
 			this.separableBlurMaterials[i].uniforms["texSize"].value.set(resx, resy);
 
-			resx = Math.round(resx / 2);
-			resy = Math.round(resy / 2);
+			resx = Math.max(1, Math.round(resx / 2));
+			resy = Math.max(1, Math.round(resy / 2));
 		}
 	}
 
@@ -215,7 +225,7 @@ class UnrealBloomPass extends Pass
 
 		if (maskActive)
 		{
-			renderer.context.disable(renderer.context.STENCIL_TEST);
+			renderer.getContext().disable(renderer.getContext().STENCIL_TEST);
 		}
 
 		// Clear screen
@@ -270,7 +280,7 @@ class UnrealBloomPass extends Pass
 
 		if (maskActive)
 		{
-			renderer.context.enable(renderer.context.STENCIL_TEST);
+			renderer.getContext().enable(renderer.getContext().STENCIL_TEST);
 		}
 
 		renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
@@ -289,7 +299,8 @@ class UnrealBloomPass extends Pass
 		data.strength = this.strength;
 		data.radius = this.radius;
 		data.threshold = this.threshold;
-		data.bloomFactors = this.bloomFactors;
+		data.bloomFactors = this.bloomFactors.slice();
+		data.smooth = this.smooth;
 
 		data.bloomTintColors = [];
 		for (var i = 0; i < this.bloomTintColors.length; i++)

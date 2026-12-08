@@ -6,9 +6,9 @@ import {Viewport} from "./Viewport.js";
 
 /**
  * Orthographic Camera is used for 2D like image projection.
- * 
+ *
  * Based on OrthographicCamera, original documentation available at https:// threejs.org/docs/index.html#Reference/Cameras/OrthographicCamera.
- * 
+ *
  * @class OrthographicCamera
  * @extends {OrthographicCamera}
  * @module Cameras
@@ -28,7 +28,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Camera size relative to resize mode.
-		 * 
+		 *
 		 * @property size
 		 * @default 10.0
 		 * @type {number}
@@ -37,7 +37,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Aspect ratio X/Y.
-		 * 
+		 *
 		 * @property aspect
 		 * @default 1.0
 		 * @type {number}
@@ -46,7 +46,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Camera resize mode.
-		 * 
+		 *
 		 * @property mode
 		 * @default RESIZE_HORIZONTAL
 		 * @type {number}
@@ -55,7 +55,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Camera viewport indicates where the image is drawn on the screen.
-		 * 
+		 *
 		 * @property viewport
 		 * @type {Viewport}
 		 */
@@ -63,7 +63,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Clear screen color flag.
-		 * 
+		 *
 		 * @property clearColor
 		 * @default false
 		 * @type {boolean}
@@ -72,7 +72,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Clear depth flag.
-		 * 
+		 *
 		 * @property clearDepth
 		 * @default false
 		 * @type {boolean}
@@ -81,7 +81,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Clear stencil buffer flag.
-		 * 
+		 *
 		 * @property clearDepth
 		 * @default false
 		 * @type {boolean}
@@ -90,9 +90,9 @@ class OrthographicCamera extends TOrthographicCamera
 
 		/**
 		 * Camera draw order preference.
-		 * 
+		 *
 		 * If more than one camera has the same order value the draw order is undefined for those cameras.
-		 * 
+		 *
 		 * @property order
 		 * @default 0
 		 * @type {number}
@@ -100,12 +100,12 @@ class OrthographicCamera extends TOrthographicCamera
 		this.order = 0;
 
 		this.updateProjectionMatrix();
-		
+
 		/**
 		 * Effect composed of this camera. Is used to render the scene to the screen and apply effects.
 		 *
 		 * It is inialized with a RenderPass attached to it.
-		 * 
+		 *
 		 * @property composer
 		 * @type {EffectComposer}
 		 */
@@ -166,7 +166,7 @@ class OrthographicCamera extends TOrthographicCamera
 
 	/**
 	 * Destroy camera object and remove it from the scene.
-	 * 
+	 *
 	 * @method destroy
 	 */
 	destroy()
@@ -176,17 +176,17 @@ class OrthographicCamera extends TOrthographicCamera
 		{
 			scene.removeCamera(this);
 		}
-		
+
 		Object3D.prototype.destroy.call(this);
 	}
 
 	/**
 	 * Update camera projection matrix.
-	 * 
+	 *
 	 * Also updates left right, top and bottom values from aspect and size.
 	 *
 	 * Should be called after chaging projection parameters.
-	 * 
+	 *
 	 * @method updateProjectionMatrix
 	 */
 	updateProjectionMatrix()
@@ -209,6 +209,48 @@ class OrthographicCamera extends TOrthographicCamera
 		super.updateProjectionMatrix();
 	}
 
+	/**
+	 * Release postprocessing resources while retaining the camera settings.
+	 *
+	 * @method dispose
+	 */
+	dispose()
+	{
+		this.composer.dispose();
+		super.dispose();
+	}
+
+	/**
+	 * Copy camera settings with an independent postprocessing stack.
+	 *
+	 * @method copy
+	 * @param {Camera} source Camera to copy.
+	 * @param {boolean} recursive Copy descendants.
+	 * @return {Camera} This camera.
+	 */
+	copy(source, recursive)
+	{
+		super.copy(source, recursive);
+		this.clearColor = source.clearColor;
+		this.clearDepth = source.clearDepth;
+		this.clearStencil = source.clearStencil;
+		this.order = source.order;
+		if (source.viewport !== undefined)
+		{
+			this.viewport.fromJSON(source.viewport.toJSON());
+		}
+		if (source.composer !== undefined)
+		{
+			this.composer.dispose();
+			this.composer = source.composer.clone();
+		}
+		this.size = source.size;
+		this.aspect = source.aspect;
+		this.mode = source.mode;
+		this.updateProjectionMatrix();
+		return this;
+	}
+
 	toJSON(meta)
 	{
 		var data = super.toJSON(meta);
@@ -222,7 +264,7 @@ class OrthographicCamera extends TOrthographicCamera
 		data.object.clearStencil = this.clearStencil;
 
 		data.object.viewport = this.viewport.toJSON();
-		
+
 		data.object.order = this.order;
 		data.object.composer = this.composer.toJSON();
 
@@ -231,7 +273,7 @@ class OrthographicCamera extends TOrthographicCamera
 }
 
 /**
- * Used to set camera to resize horizontally 
+ * Used to set camera to resize horizontally
  *
  * @attribute RESIZE_HORIZONTAL
  * @type {number}

@@ -593,6 +593,23 @@ var LocaleEN = {
 	unknownFileFormat: "Unknown file format.",
 	failedLoadSpine: "Failed to load Spine animation, make sure that .json and .atlas have the same name.",
 
+	// Camera postprocessing
+	brightnessContrast: "Brightness / Contrast",
+	brightness: "Brightness",
+	contrast: "Contrast",
+	sepia: "Sepia",
+	vignette: "Vignette",
+	darkness: "Darkness",
+	rgbShift: "RGB Shift",
+	bleachBypass: "Bleach Bypass",
+	luminosity: "Grayscale",
+	kaleidoscope: "Kaleidoscope",
+	sides: "Sides",
+	amount: "Amount",
+	output: "Output",
+	up: "Up",
+	down: "Down",
+
 	// Hints
 	hintLibraryMode: "Indicates how libraries are imported into the script. They can be evaluated in the script context, appended at the beginning of the script or included globally.",
 	hintCheckShaderErrors: "Defines whether material shader programs are checked for errors during compilation and linkage process.",

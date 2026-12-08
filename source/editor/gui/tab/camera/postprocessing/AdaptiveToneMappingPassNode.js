@@ -50,6 +50,7 @@ class AdaptiveToneMappingPassNode extends PassNode
 
 		this.minLuminance.setValue(pass.minLuminance);
 		this.tau.setValue(pass.tau);
+		this.adaptive.setValue(pass.adaptive);
 	}
 
 }

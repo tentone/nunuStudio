@@ -53,6 +53,9 @@ vec2 rand(const vec2 coord)
 }
 
 float readDepth(const in vec2 coord) {
+	#if PERSPECTIVE_CAMERA == 0
+		return unpackRGBAToDepth(texture2D(tDepth, coord));
+	#endif
 
 	float cameraFarPlusNear = cameraFar + cameraNear;
 	float cameraFarMinusNear = cameraFar - cameraNear;

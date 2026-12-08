@@ -742,6 +742,7 @@ class ObjectLoader extends ResourceContainer
 
 				if (data.composer !== undefined)
 				{
+					object.composer.dispose();
 					object.composer = EffectComposer.fromJSON(data.composer);
 				}
 				break;
@@ -780,6 +781,7 @@ class ObjectLoader extends ResourceContainer
 				}
 				if (data.composer !== undefined)
 				{
+					object.composer.dispose();
 					object.composer = EffectComposer.fromJSON(data.composer);
 				}
 				if (data.zoom !== undefined)

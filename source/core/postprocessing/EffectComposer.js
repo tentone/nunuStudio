@@ -3,9 +3,15 @@ import {CopyShader} from "three/examples/jsm/shaders/CopyShader";
 import {ClearMaskPass, MaskPass} from "three/examples/jsm/postprocessing/MaskPass";
 import {RendererState} from "../renderer/RendererState.js";
 import {Scene} from "../objects/Scene.js";
+import {BrightnessContrastPass} from "./pass/BrightnessContrastPass.js";
+import {SepiaPass} from "./pass/SepiaPass.js";
+import {VignettePass} from "./pass/VignettePass.js";
+import {RGBShiftPass} from "./pass/RGBShiftPass.js";
+import {BleachBypassPass} from "./pass/BleachBypassPass.js";
+import {LuminosityPass} from "./pass/LuminosityPass.js";
+import {KaleidoPass} from "./pass/KaleidoPass.js";
 import {ShaderPass} from "./ShaderPass.js";
 import {RenderPass} from "./RenderPass.js";
-import {Pass} from "./Pass.js";
 import {UnrealBloomPass} from "./pass/UnrealBloomPass.js";
 import {TechnicolorPass} from "./pass/TechnicolorPass.js";
 import {SSAOPass} from "./pass/SSAOPass.js";
@@ -106,6 +112,7 @@ class EffectComposer
 	addPass(pass)
 	{
 		this.passes.push(pass);
+		pass.setSize(this.width, this.height);
 	}
 
 	/**
@@ -187,6 +194,7 @@ class EffectComposer
 	insertPass(pass, index)
 	{
 		this.passes.splice(index, 0, pass);
+		pass.setSize(this.width, this.height);
 	}
 
 	/**
@@ -200,61 +208,93 @@ class EffectComposer
 	render(renderer, scene, camera, delta)
 	{
 		var maskActive = false;
-
-		this.rendererState.backup(renderer);
-
+		var outputPass = null;
+		var lastEnabled = null;
 		for (var i = 0; i < this.passes.length; i++)
 		{
-			var pass = this.passes[i];
-
-			// Render pass if its enabled
-			if (pass.enabled)
+			if (this.passes[i].enabled)
 			{
-				pass.render(renderer, this.writeBuffer, this.readBuffer, delta, maskActive, scene, camera);
+				lastEnabled = this.passes[i];
+			}
+			if (this.passes[i].renderToScreen)
+			{
+				outputPass = lastEnabled;
+				break;
+			}
+		}
 
-				// If rendered to screen stop here
-				if (pass.renderToScreen)
+		var renderTarget = renderer.getRenderTarget();
+		this.rendererState.backup(renderer);
+
+		try
+		{
+			for (var i = 0; i < this.passes.length; i++)
+			{
+				var pass = this.passes[i];
+
+				// Render pass if its enabled
+				if (pass.enabled)
 				{
-					// Copy writeBuffer to screen
-					if (pass.copyToScreen)
+					var renderToScreen = pass.renderToScreen;
+					pass.renderToScreen = pass === outputPass;
+					try
 					{
-						this.copyPass.renderToScreen = true;
-						this.copyPass.render(renderer, this.readBuffer, this.writeBuffer, delta);
+						pass.render(renderer, this.writeBuffer, this.readBuffer, delta, maskActive, scene, camera);
+					}
+					finally
+					{
+						pass.renderToScreen = renderToScreen;
 					}
 
-					break;
-				}
-
-				// Swap read and write buffers
-				if (pass.needsSwap)
-				{
-					if (maskActive)
+					// If rendered to screen stop here
+					if (pass === outputPass)
 					{
-						renderer.context.stencilFunc(renderer.context.NOTEQUAL, 1, 0xFFFFFFff);
-						this.copyPass.renderToScreen = false;
-						this.copyPass.render(renderer, this.writeBuffer, this.readBuffer, delta);
-						renderer.context.stencilFunc(renderer.context.EQUAL, 1, 0xFFFFFFff);
+						// Copy the result of passes that render into a buffer.
+						if (pass.copyToScreen)
+						{
+							this.copyPass.renderToScreen = true;
+							var outputBuffer = pass.needsSwap ? this.writeBuffer : this.readBuffer;
+							this.copyPass.render(renderer, this.writeBuffer, outputBuffer, delta);
+						}
+
+						break;
 					}
 
-					this.swapBuffers();
-				}
+					// Swap read and write buffers
+					if (pass.needsSwap)
+					{
+						if (maskActive)
+						{
+							var context = renderer.getContext();
+							context.stencilFunc(context.NOTEQUAL, 1, 0xFFFFFFff);
+							this.copyPass.renderToScreen = false;
+							this.copyPass.render(renderer, this.writeBuffer, this.readBuffer, delta);
+							context.stencilFunc(context.EQUAL, 1, 0xFFFFFFff);
+						}
 
-				// Check mask passes
-				if (MaskPass !== undefined)
-				{
-					if (pass instanceof MaskPass)
-					{
-						maskActive = true;
+						this.swapBuffers();
 					}
-					else if (pass instanceof ClearMaskPass)
+
+					// Check mask passes
+					if (MaskPass !== undefined)
 					{
-						maskActive = false;
+						if (pass instanceof MaskPass)
+						{
+							maskActive = true;
+						}
+						else if (pass instanceof ClearMaskPass)
+						{
+							maskActive = false;
+						}
 					}
 				}
 			}
 		}
-
-		this.rendererState.restore(renderer);
+		finally
+		{
+			this.rendererState.restore(renderer);
+			renderer.setRenderTarget(renderTarget);
+		}
 	}
 
 	/**
@@ -268,8 +308,13 @@ class EffectComposer
 	 */
 	setSize(width, height)
 	{
-		width = Math.floor(width);
-		height = Math.floor(height);
+		width = Math.max(1, Math.floor(width));
+		height = Math.max(1, Math.floor(height));
+
+		if (this.width === width && this.height === height)
+		{
+			return;
+		}
 
 		this.width = width;
 		this.height = height;
@@ -290,7 +335,8 @@ class EffectComposer
 	 */
 	reset()
 	{
-		this.dispose();
+		this.writeBuffer.dispose();
+		this.readBuffer.dispose();
 
 		this.writeBuffer = new WebGLRenderTarget(this.width, this.height, EffectComposer.bufferParameters);
 
@@ -306,9 +352,30 @@ class EffectComposer
 	{
 		this.writeBuffer.dispose();
 		this.readBuffer.dispose();
+		this.copyPass.dispose();
+		for (var i = 0; i < this.passes.length; i++)
+		{
+			this.passes[i].dispose();
+		}
 
-		this.writeBuffer = null;
-		this.readBuffer = null;
+	}
+
+	/**
+	 * Copy the effect stack without sharing passes or their identifiers.
+	 *
+	 * @method clone
+	 * @return {EffectComposer} Independent composer.
+	 */
+	clone()
+	{
+		var composer = EffectComposer.fromJSON(this.toJSON());
+		composer.uuid = TMath.generateUUID();
+		for (var i = 0; i < composer.passes.length; i++)
+		{
+			composer.passes[i].uuid = TMath.generateUUID();
+		}
+		composer.setSize(this.width, this.height);
+		return composer;
 	}
 
 	/**
@@ -368,11 +435,15 @@ EffectComposer.fromJSON = function(json)
 			pass.strength = data.strength;
 			pass.radius = data.radius;
 			pass.threshold = data.threshold;
+			if (data.smooth !== undefined)
+			{
+				pass.smooth = data.smooth;
+			}
 			pass.bloomFactors = data.bloomFactors;
 
-			for (var i = 0; i < pass.bloomTintColors.length; i++)
+			for (var j = 0; j < pass.bloomTintColors.length; j++)
 			{
-				pass.bloomTintColors[i].fromArray(data.bloomTintColors[i]);
+				pass.bloomTintColors[j].fromArray(data.bloomTintColors[j]);
 			}
 		}
 		else if (data.type === "Bloom")
@@ -447,6 +518,75 @@ EffectComposer.fromJSON = function(json)
 			pass.tau = data.tau;
 			pass.minLuminance = data.minLuminance;
 		}
+		else if (data.type === "BrightnessContrast")
+		{
+			pass = new BrightnessContrastPass();
+			if (data.brightness !== undefined)
+			{
+				pass.brightness = data.brightness;
+			}
+			if (data.contrast !== undefined)
+			{
+				pass.contrast = data.contrast;
+			}
+		}
+		else if (data.type === "Sepia")
+		{
+			pass = new SepiaPass();
+			if (data.amount !== undefined)
+			{
+				pass.amount = data.amount;
+			}
+		}
+		else if (data.type === "Vignette")
+		{
+			pass = new VignettePass();
+			if (data.offset !== undefined)
+			{
+				pass.offset = data.offset;
+			}
+			if (data.darkness !== undefined)
+			{
+				pass.darkness = data.darkness;
+			}
+		}
+		else if (data.type === "RGBShift")
+		{
+			pass = new RGBShiftPass();
+			if (data.amount !== undefined)
+			{
+				pass.amount = data.amount;
+			}
+			if (data.angle !== undefined)
+			{
+				pass.angle = data.angle;
+			}
+		}
+		else if (data.type === "BleachBypass")
+		{
+			pass = new BleachBypassPass();
+			if (data.opacity !== undefined)
+			{
+				pass.opacity = data.opacity;
+			}
+		}
+		else if (data.type === "Luminosity")
+		{
+			pass = new LuminosityPass();
+
+		}
+		else if (data.type === "Kaleido")
+		{
+			pass = new KaleidoPass();
+			if (data.sides !== undefined)
+			{
+				pass.sides = data.sides;
+			}
+			if (data.angle !== undefined)
+			{
+				pass.angle = data.angle;
+			}
+		}
 		else if (data.type === "Afterimage")
 		{
 			pass = new AfterimagePass();
@@ -459,10 +599,10 @@ EffectComposer.fromJSON = function(json)
 
 		pass.uuid = data.uuid;
 		pass.enabled = data.enabled;
-		pass.needsSwap = data.needsSwap;
+		pass.needsSwap = data.type === "Bloom" || data.type === "UnrealBloom" ? false : data.needsSwap;
 		pass.renderToScreen = data.renderToScreen;
 		pass.clear = data.clear;
-		pass.copyToScreen = data.copyToScreen === true;
+		pass.copyToScreen = data.type === "Bloom" || data.copyToScreen === true;
 
 		composer.addPass(pass);
 	}

@@ -119,7 +119,13 @@ class Pass
 	 *
 	 * @method dispose
 	 */
-	dispose() {}
+	dispose()
+	{
+		if (this.quad !== undefined)
+		{
+			this.quad.geometry.dispose();
+		}
+	}
 
 	/**
 	 * Serialize pass to json.

@@ -34,7 +34,7 @@ class BokehPass extends Pass
 
 		this.materialBokeh = new ShaderMaterial(
 			{
-				defines: BokehShader.defines,
+				defines: Object.assign({}, BokehShader.defines),
 				uniforms: this.uniforms,
 				vertexShader: BokehShader.vertexShader,
 				fragmentShader: BokehShader.fragmentShader
@@ -93,20 +93,37 @@ class BokehPass extends Pass
 	render(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
 	{
 		// Render depth into texture
+		var overrideMaterial = scene.overrideMaterial;
+		var background = scene.background;
+		scene.background = null;
 		scene.overrideMaterial = this.materialDepth;
+		var perspective = camera.isPerspectiveCamera ? 1 : 0;
+		if (this.materialBokeh.defines.PERSPECTIVE_CAMERA !== perspective)
+		{
+			this.materialBokeh.defines.PERSPECTIVE_CAMERA = perspective;
+			this.materialBokeh.needsUpdate = true;
+		}
 
 		renderer.autoClear = false;
 		renderer.setClearColor(0xFFFFFF);
 		renderer.setClearAlpha(1.0);
 		renderer.setRenderTarget(this.renderTargetDepth);
 		renderer.clear(true, true, true);
-		renderer.render(scene, camera);
+		try
+		{
+			renderer.render(scene, camera);
+		}
+		finally
+		{
+			scene.overrideMaterial = overrideMaterial;
+			scene.background = background;
+		}
 
 		// Update camera uniforms
 		this.uniforms["tColor"].value = readBuffer.texture;
 		this.uniforms["nearClip"].value = camera.near;
 		this.uniforms["farClip"].value = camera.far;
-		this.uniforms["aspect"].value = camera.aspect;
+		this.uniforms["aspect"].value = readBuffer.width / readBuffer.height;
 
 		if (this.clear)
 		{
@@ -124,7 +141,15 @@ class BokehPass extends Pass
 		renderer.render(this.scene, this.camera);
 
 		// Restore scene
-		scene.overrideMaterial = null;
+	}
+
+	dispose()
+	{
+		this.renderTargetColor.dispose();
+		this.renderTargetDepth.dispose();
+		this.materialDepth.dispose();
+		this.materialBokeh.dispose();
+		super.dispose();
 	}
 
 	setSize(width, height)

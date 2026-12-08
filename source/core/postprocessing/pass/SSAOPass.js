@@ -108,14 +108,31 @@ class SSAOPass extends ShaderPass
 		this.uniforms["cameraFar"].value = camera.far;
 
 		// Render depth
+		renderer.setClearColor(0xFFFFFF, 1);
+		var overrideMaterial = scene.overrideMaterial;
+		var background = scene.background;
+		scene.background = null;
 		scene.overrideMaterial = this.depthMaterial;
+		var perspective = camera.isPerspectiveCamera ? 1 : 0;
+		if (this.material.defines.PERSPECTIVE_CAMERA !== perspective)
+		{
+			this.material.defines.PERSPECTIVE_CAMERA = perspective;
+			this.material.needsUpdate = true;
+		}
 
 		renderer.setRenderTarget(this.depthRenderTarget);
 		renderer.clear(true, true, true);
-		renderer.render(scene, camera);
+		try
+		{
+			renderer.render(scene, camera);
+		}
+		finally
+		{
+			scene.overrideMaterial = overrideMaterial;
+			scene.background = background;
+		}
 
 		// Render shader
-		scene.overrideMaterial = null;
 
 		super.render(renderer, writeBuffer, readBuffer, delta, maskActive);
 	}
@@ -139,6 +156,13 @@ class SSAOPass extends ShaderPass
 	 * @method toJSON
 	 * @param {Object} meta Metadata object.
 	 */
+	dispose()
+	{
+		this.depthMaterial.dispose();
+		this.depthRenderTarget.dispose();
+		super.dispose();
+	}
+
 	toJSON(meta)
 	{
 		var data = Pass.prototype.toJSON.call(this, meta);

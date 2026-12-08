@@ -51,7 +51,7 @@ class PassNode extends TableForm
 		this.nextRow();
 
 		// Render to screen
-		this.addText("Output");
+		this.addText(Locale.output);
 		this.renderToScreen = new CheckBox(this);
 		this.renderToScreen.size.set(18, 18);
 		this.renderToScreen.setOnChange(function()
@@ -64,21 +64,33 @@ class PassNode extends TableForm
 		// Up
 		this.up = new ButtonText(this);
 		this.up.size.set(50, 18);
-		this.up.setText("Up");
+		this.up.setText(Locale.up);
 		this.up.setOnClick(function()
 		{
-			self.composer.moveBack(self.pass);
-			self.editor.updatePostNodes();
+			var passes = self.composer.passes.slice();
+			var index = passes.indexOf(self.pass);
+			if (index > 0)
+			{
+				passes[index] = passes[index - 1];
+				passes[index - 1] = self.pass;
+				self.editor.setPasses(passes);
+			}
 		});
 
 		// Down
 		this.down = new ButtonText(this);
 		this.down.size.set(50, 18);
-		this.down.setText("Down");
+		this.down.setText(Locale.down);
 		this.down.setOnClick(function()
 		{
-			self.composer.moveForward(self.pass);
-			self.editor.updatePostNodes();
+			var passes = self.composer.passes.slice();
+			var index = passes.indexOf(self.pass);
+			if (index !== -1 && index < passes.length - 1)
+			{
+				passes[index] = passes[index + 1];
+				passes[index + 1] = self.pass;
+				self.editor.setPasses(passes);
+			}
 		});
 
 		// Delete
@@ -87,8 +99,11 @@ class PassNode extends TableForm
 		this.delete.setText(Locale.delete);
 		this.delete.setOnClick(function()
 		{
-			self.composer.removePass(self.pass);
-			self.editor.updatePostNodes();
+			var passes = self.composer.passes.filter(function(pass)
+			{
+				return pass !== self.pass;
+			});
+			self.editor.setPasses(passes);
 		});
 	}
 

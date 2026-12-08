@@ -101,6 +101,12 @@ class DotScreenPass extends Pass
 		renderer.render(this.scene, this.camera);
 	}
 
+	dispose()
+	{
+		this.material.dispose();
+		super.dispose();
+	}
+
 	toJSON(meta)
 	{
 		var data = super.toJSON(meta);

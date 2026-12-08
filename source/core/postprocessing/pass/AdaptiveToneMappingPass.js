@@ -1,4 +1,4 @@
-import {UniformsUtils, ShaderMaterial, NoBlending, WebGLRenderTarget, LinearMipMapLinearFilter, LinearFilter, RGBAFormat, MeshBasicMaterial} from "three";
+import {UniformsUtils, ShaderMaterial, NoBlending, WebGLRenderTarget, LinearMipmapLinearFilter, LinearFilter, RGBAFormat} from "three";
 import {CopyShader} from "three/examples/jsm/shaders/CopyShader";
 import {LuminosityShader} from "three/examples/jsm/shaders/LuminosityShader";
 import {ToneMapShader} from "../../../lib/three/ToneMapShader.js";
@@ -73,8 +73,8 @@ class AdaptiveToneMappingPass extends Pass
 				 */
 				minLuminance:
 		{
-			get: function() {return self.adaptLuminanceShader.uniforms["minLuminance"].value;},
-			set: function(value) {self.adaptLuminanceShader.uniforms["minLuminance"].value = value;}
+			get: function() {return self.materialAdaptiveLum.uniforms["minLuminance"].value;},
+			set: function(value) {self.materialAdaptiveLum.uniforms["minLuminance"].value = value;}
 		},
 
 				/**
@@ -85,8 +85,8 @@ class AdaptiveToneMappingPass extends Pass
 				 */
 				tau:
 		{
-			get: function() {return self.adaptLuminanceShader.uniforms["tau"].value;},
-			set: function(value) {self.adaptLuminanceShader.uniforms["tau"].value = value;}
+			get: function() {return self.materialAdaptiveLum.uniforms["tau"].value;},
+			set: function(value) {self.materialAdaptiveLum.uniforms["tau"].value = value;}
 		},
 
 				/**
@@ -104,7 +104,7 @@ class AdaptiveToneMappingPass extends Pass
 				{
 					this._adaptive = true;
 					this.materialToneMap.defines["ADAPTED_LUMINANCE"] = "";
-					this.materialToneMap.uniforms.luminanceMap.value = this.luminanceRT.texture;
+					this.materialToneMap.uniforms.luminanceMap.value = this.luminanceRT !== null ? this.luminanceRT.texture : null;
 				}
 				else
 				{
@@ -206,18 +206,16 @@ class AdaptiveToneMappingPass extends Pass
 			\n\
 			void main()\n\
 			{\n\
-				vec4 lastLum = texture2D(lastLum, vUv, MIP_LEVEL_1X1);\n\
-				vec4 currentLum = texture2D(currentLum, vUv, MIP_LEVEL_1X1);\n\
+				vec4 previousValue = texture2D(lastLum, vUv);\n\
+				vec4 currentValue = texture2D(currentLum, vUv, MIP_LEVEL_1X1);\n\
 				\n\
-				float fLastLum = max(minLuminance, lastLum.r);\n\
-				float fCurrentLum = max(minLuminance, currentLum.r);\n\
+				float fLastLum = max(minLuminance, previousValue.r);\n\
+				float fCurrentLum = max(minLuminance, currentValue.r);\n\
 				\n\
-				// The adaption seems to work better in extreme lighting differences if the input luminance is squared.\
 				fCurrentLum *= fCurrentLum;\n\
 				\n\
-				// Adapt the luminance using Pattanaik's technique\
 				float fAdaptedLum = fLastLum + (fCurrentLum - fLastLum) * (1.0 - exp(-delta * tau));\n\
-				gl_FragColor.r = fAdaptedLum;\n\
+				gl_FragColor = vec4(vec3(fAdaptedLum), 1.0);\n\
 			}"
 		};
 
@@ -256,10 +254,12 @@ class AdaptiveToneMappingPass extends Pass
 		// We only need mipmapping for the current luminosity because we want a down-sampled version to sample in our adaptive shader
 		this.currentLuminanceRT = new WebGLRenderTarget(this.resolution, this.resolution,
 			{
-				minFilter: LinearMipMapLinearFilter,
+				minFilter: LinearMipmapLinearFilter,
 				magFilter: LinearFilter,
 				format: RGBAFormat
 			});
+
+		this.currentLuminanceRT.texture.generateMipmaps = true;
 
 		if (this._adaptive)
 		{
@@ -267,8 +267,6 @@ class AdaptiveToneMappingPass extends Pass
 			this.materialToneMap.uniforms.luminanceMap.value = this.luminanceRT.texture;
 		}
 
-		// Put something in the adaptive luminance texture so that the scene can render initially
-		this.quad.material = new MeshBasicMaterial({color: 0x777777});
 		this.materialLuminance.needsUpdate = true;
 		this.materialAdaptiveLum.needsUpdate = true;
 		this.materialToneMap.needsUpdate = true;
@@ -304,6 +302,7 @@ class AdaptiveToneMappingPass extends Pass
 		{
 			this.materialToneMap.dispose();
 		}
+		super.dispose();
 	}
 
 	toJSON(meta)

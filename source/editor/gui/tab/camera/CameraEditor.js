@@ -1,3 +1,22 @@
+import {BrightnessContrastPass} from "../../../../core/postprocessing/pass/BrightnessContrastPass.js";
+import {SepiaPass} from "../../../../core/postprocessing/pass/SepiaPass.js";
+import {VignettePass} from "../../../../core/postprocessing/pass/VignettePass.js";
+import {RGBShiftPass} from "../../../../core/postprocessing/pass/RGBShiftPass.js";
+import {BleachBypassPass} from "../../../../core/postprocessing/pass/BleachBypassPass.js";
+import {LuminosityPass} from "../../../../core/postprocessing/pass/LuminosityPass.js";
+import {KaleidoPass} from "../../../../core/postprocessing/pass/KaleidoPass.js";
+import {ActionBundle} from "../../../history/action/ActionBundle.js";
+import "./postprocessing/AdaptiveToneMappingPassNode.js";
+import "./postprocessing/AfterimagePassNode.js";
+import "./postprocessing/BokehPassNode.js";
+import "./postprocessing/ColorifyPassNode.js";
+import "./postprocessing/DotScreenPassNode.js";
+import "./postprocessing/FilmPassNode.js";
+import "./postprocessing/HueSaturationPassNode.js";
+import "./postprocessing/SSAONOHPassNode.js";
+import "./postprocessing/SSAOPassNode.js";
+import "./postprocessing/UnrealBloomPassNode.js";
+import "./postprocessing/ShaderPassNode.js";
 import {Locale} from "../../../locale/LocaleManager.js";
 import {RenderPass} from "../../../../core/postprocessing/RenderPass.js";
 import {UnrealBloomPass} from "../../../../core/postprocessing/pass/UnrealBloomPass.js";
@@ -73,21 +92,14 @@ class CameraEditor extends TabComponent
 		var addRenderPassButton = function(name, PassConstructor)
 		{
 			var button = new ButtonText(self.form);
-			button.size.set(100, 18);
+			button.size.set(140, 18);
 			button.text.setText(name);
 			button.setOnClick(function()
 			{
 				var pass = new PassConstructor();
 
-				var composer = self.camera.composer;
-				pass.renderToScreen = true;
-				for (var i = 0; i < composer.passes.length; i++)
-				{
-					composer.passes[i].renderToScreen = false;
-				}
-			
-				self.camera.composer.addPass(pass);
-				self.updatePostNodes();
+				pass.setSize(self.camera.composer.width, self.camera.composer.height);
+				self.setPasses(self.camera.composer.passes.concat([pass]));
 			});
 			self.form.add(button);
 		};
@@ -113,6 +125,15 @@ class CameraEditor extends TabComponent
 		addRenderPassButton("Adaptive Tone Mapping", AdaptiveToneMappingPass);
 		self.form.nextRow();
 		addRenderPassButton("After image", AfterimagePass);
+		addRenderPassButton(Locale.brightnessContrast, BrightnessContrastPass);
+		addRenderPassButton(Locale.sepia, SepiaPass);
+		self.form.nextRow();
+		addRenderPassButton(Locale.vignette, VignettePass);
+		addRenderPassButton(Locale.rgbShift, RGBShiftPass);
+		addRenderPassButton(Locale.bleachBypass, BleachBypassPass);
+		self.form.nextRow();
+		addRenderPassButton(Locale.luminosity, LuminosityPass);
+		addRenderPassButton(Locale.kaleidoscope, KaleidoPass);
 		self.form.nextRow();
 	
 		this.postNodes = new TableForm(this.form);
@@ -129,6 +150,22 @@ class CameraEditor extends TabComponent
 		this.updatePostNodes();
 	}
 
+	/**
+	 * Replace and reconnect the camera effect stack as one undoable edit.
+	 *
+	 * @method setPasses
+	 * @param {Array} passes Ordered render passes.
+	 */
+	setPasses(passes)
+	{
+		var actions = [new ChangeAction(this.camera.composer, "passes", passes)];
+		for (var i = 0; i < passes.length; i++)
+		{
+			actions.push(new ChangeAction(passes[i], "renderToScreen", i === passes.length - 1));
+		}
+		Editor.addAction(new ActionBundle(actions));
+	}
+
 	// Update post processing nodes
 	updatePostNodes() 
 	{
@@ -137,7 +174,7 @@ class CameraEditor extends TabComponent
 		var passes = this.camera.composer.passes;
 		for (var i = 0; i < passes.length; i++)
 		{
-			var node = PassNode.createPass(this.postNodes.element, passes[i].type);
+			var node = PassNode.createPass(this.postNodes, passes[i].type);
 			node.setPass(passes[i]);
 			node.setComposer(this.camera.composer);
 			node.setEditor(this);
@@ -191,6 +228,7 @@ class CameraEditor extends TabComponent
 			{
 				if (this.camera.uuid === children[i].uuid)
 				{
+					this.updatePostNodes();
 					return;
 				}
 			}

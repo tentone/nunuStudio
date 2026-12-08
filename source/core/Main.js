@@ -42,6 +42,14 @@ export {TechnicolorPass} from "./postprocessing/pass/TechnicolorPass.js";
 export {HueSaturationPass} from "./postprocessing/pass/HueSaturationPass.js";
 export {AdaptiveToneMappingPass} from "./postprocessing/pass/AdaptiveToneMappingPass.js";
 
+export {BrightnessContrastPass} from "./postprocessing/pass/BrightnessContrastPass.js";
+export {SepiaPass} from "./postprocessing/pass/SepiaPass.js";
+export {VignettePass} from "./postprocessing/pass/VignettePass.js";
+export {RGBShiftPass} from "./postprocessing/pass/RGBShiftPass.js";
+export {BleachBypassPass} from "./postprocessing/pass/BleachBypassPass.js";
+export {LuminosityPass} from "./postprocessing/pass/LuminosityPass.js";
+export {KaleidoPass} from "./postprocessing/pass/KaleidoPass.js";
+
 export {SSAOShader} from "./postprocessing/shaders/SSAOShader.js";
 
 export {Resource} from "./resources/Resource.js";

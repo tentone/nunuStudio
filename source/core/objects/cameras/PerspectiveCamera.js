@@ -6,9 +6,9 @@ import {Viewport} from "./Viewport.js";
 
 /**
  * Perspective camera, used for 3D scenes with objects getting smaller as they get away from the camera.
- * 
+ *
  * Based on PerspectiveCamera, original documentation available at https:// threejs.org/docs/index.html#Reference/Cameras/PerspectiveCamera.
- * 
+ *
  * @class PerspectiveCamera
  * @extends {PerspectiveCamera}
  * @module Cameras
@@ -19,21 +19,21 @@ import {Viewport} from "./Viewport.js";
  */
 /**
  * Camera field of view in degrees.
- * 
+ *
  * @property fov
  * @default 50
  * @type {number}
  */
 /**
  * Camera aspect ratio X/Y.
- * 
+ *
  * @property aspect
  * @default 1.0
  * @type {number}
  */
 /**
  * Camera zoom.
- * 
+ *
  * @property zoom
  * @default 1.0
  * @type {number}
@@ -48,7 +48,7 @@ class PerspectiveCamera extends TPerspectiveCamera
 
 		/**
 		 * Camera viewport indicates where the image is drawn on the screen.
-		 * 
+		 *
 		 * @property viewport
 		 * @type {Viewport}
 		 */
@@ -56,7 +56,7 @@ class PerspectiveCamera extends TPerspectiveCamera
 
 		/**
 		 * Clear screen color flag.
-		 * 
+		 *
 		 * @property clearColor
 		 * @default false
 		 * @type {boolean}
@@ -65,7 +65,7 @@ class PerspectiveCamera extends TPerspectiveCamera
 
 		/**
 		 * Clear depth flag.
-		 * 
+		 *
 		 * @property clearDepth
 		 * @default false
 		 * @type {boolean}
@@ -74,7 +74,7 @@ class PerspectiveCamera extends TPerspectiveCamera
 
 		/**
 		 * Clear stencil buffer flag.
-		 * 
+		 *
 		 * @property clearDepth
 		 * @default false
 		 * @type {boolean}
@@ -83,9 +83,9 @@ class PerspectiveCamera extends TPerspectiveCamera
 
 		/**
 		 * Camera draw order preference.
-		 * 
+		 *
 		 * If more than one camera has the same order value the draw order is undefined for those cameras.
-		 * 
+		 *
 		 * @property order
 		 * @default 0
 		 * @type {number}
@@ -96,12 +96,12 @@ class PerspectiveCamera extends TPerspectiveCamera
 		 * Effect composed of this camera. Is used to render the scene to the screen and apply effects.
 		 *
 		 * It is inialized with a RenderPass attached to it.
-		 * 
+		 *
 		 * @property composer
 		 * @type {EffectComposer}
 		 */
 		this.composer = new EffectComposer();
-		
+
 		var renderPass = new RenderPass();
 		renderPass.renderToScreen = true;
 		this.composer.addPass(renderPass);
@@ -157,7 +157,7 @@ class PerspectiveCamera extends TPerspectiveCamera
 
 	/**
 	 * Destroy camera object and remove it from the scene.
-	 * 
+	 *
 	 * @method destroy
 	 */
 	destroy()
@@ -167,8 +167,46 @@ class PerspectiveCamera extends TPerspectiveCamera
 		{
 			scene.removeCamera(this);
 		}
-		
+
 		Object3D.prototype.destroy.call(this);
+	}
+
+	/**
+	 * Release postprocessing resources while retaining the camera settings.
+	 *
+	 * @method dispose
+	 */
+	dispose()
+	{
+		this.composer.dispose();
+		super.dispose();
+	}
+
+	/**
+	 * Copy camera settings with an independent postprocessing stack.
+	 *
+	 * @method copy
+	 * @param {Camera} source Camera to copy.
+	 * @param {boolean} recursive Copy descendants.
+	 * @return {Camera} This camera.
+	 */
+	copy(source, recursive)
+	{
+		super.copy(source, recursive);
+		this.clearColor = source.clearColor;
+		this.clearDepth = source.clearDepth;
+		this.clearStencil = source.clearStencil;
+		this.order = source.order;
+		if (source.viewport !== undefined)
+		{
+			this.viewport.fromJSON(source.viewport.toJSON());
+		}
+		if (source.composer !== undefined)
+		{
+			this.composer.dispose();
+			this.composer = source.composer.clone();
+		}
+		return this;
 	}
 
 	toJSON(meta)

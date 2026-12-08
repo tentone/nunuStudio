@@ -15,6 +15,7 @@ import SSAOShaderVertex from "./ssao_vertex.glsl";
  */
 var SSAOShader =
 {
+	defines: {PERSPECTIVE_CAMERA: 1},
 	uniforms:
 	{
 		tDiffuse: {value: null},

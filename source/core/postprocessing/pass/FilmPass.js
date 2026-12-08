@@ -19,11 +19,14 @@ class FilmPass extends Pass
 		this.createQuadScene();
 
 		this.uniforms = UniformsUtils.clone(FilmShader.uniforms);
+		// Preserve scanline controls from existing projects alongside the current film shader.
+		this.uniforms.sIntensity = {value: 0.5};
+		this.uniforms.sCount = {value: 512};
 		this.material = new ShaderMaterial(
 			{
 				uniforms: this.uniforms,
 				vertexShader: FilmShader.vertexShader,
-				fragmentShader: FilmShader.fragmentShader
+				fragmentShader: "uniform float sIntensity;\n uniform float sCount;\n" + FilmShader.fragmentShader.replace("if ( grayscale )", "color += base.rgb * vec3(sin(vUv.y * sCount), cos(vUv.y * sCount), sin(vUv.y * sCount)) * sIntensity;\n if ( grayscale )")
 			});
 
 		var self = this;
@@ -50,8 +53,8 @@ class FilmPass extends Pass
 				 */
 				noiseIntensity:
 {
-	get: function() {return self.uniforms["nIntensity"].value;},
-	set: function(value) {self.uniforms["nIntensity"].value = value;}
+	get: function() {return self.uniforms["intensity"].value;},
+	set: function(value) {self.uniforms["intensity"].value = value;}
 },
 
 				/**
@@ -106,6 +109,12 @@ class FilmPass extends Pass
 
 		renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
 		renderer.render(this.scene, this.camera);
+	}
+
+	dispose()
+	{
+		this.material.dispose();
+		super.dispose();
 	}
 
 	toJSON(meta)

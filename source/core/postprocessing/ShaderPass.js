@@ -32,6 +32,8 @@ class ShaderPass extends Pass
 					fragmentShader: shader.fragmentShader
 				});
 		}
+		this.material.depthTest = false;
+		this.material.depthWrite = false;
 
 		this.createQuadScene();
 	}
@@ -45,6 +47,7 @@ class ShaderPass extends Pass
 
 		this.quad.material = this.material;
 
+		renderer.autoClear = false;
 		renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
 
 		if (this.clear)
@@ -53,6 +56,12 @@ class ShaderPass extends Pass
 		}
 
 		renderer.render(this.scene, this.camera);
+	}
+
+	dispose()
+	{
+		this.material.dispose();
+		super.dispose();
 	}
 }
 

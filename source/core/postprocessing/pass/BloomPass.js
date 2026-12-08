@@ -1,120 +1,78 @@
-import {WebGLRenderTarget, UniformsUtils, ShaderMaterial, AdditiveBlending, Vector2} from "three";
-import {ConvolutionShader} from "three/examples/jsm/shaders/ConvolutionShader";
-import {CopyShader} from "three/examples/jsm/shaders/CopyShader";
+import {BloomPass as ThreeBloomPass} from "three/examples/jsm/postprocessing/BloomPass.js";
 import {Pass} from "../Pass.js";
 
 /**
- * Simple bloom effect pass.
+ * Basic bloom using the maintained three.js implementation.
  *
  * @class BloomPass
+ * @extends {Pass}
  * @module Postprocessing
- * @param {number} strength  Bloom effect strength.
- * @param {number} kernelSize Bloom kernel size.
- * @param {number} sigma Sigma.
- * @param {number} resolution Bloom buffer resolution.
+ * @param {number} strength Bloom intensity.
+ * @param {number} kernelSize Convolution kernel size.
+ * @param {number} sigma Gaussian standard deviation.
+ * @param {number} resolution Initial buffer resolution.
  */
 class BloomPass extends Pass
 {
 	constructor(strength, kernelSize, sigma, resolution)
 	{
 		super();
+		strength = strength !== undefined ? strength : 1;
+		kernelSize = kernelSize !== undefined ? kernelSize : 25;
+		sigma = sigma !== undefined ? sigma : 4;
+		resolution = resolution !== undefined ? resolution : 256;
+		this.bloom = new ThreeBloomPass(strength, kernelSize, sigma);
 
 		this.type = "Bloom";
 		this.copyToScreen = true;
-
-		this.createQuadScene();
-
-		strength = strength !== undefined ? strength : 1;
-		kernelSize = kernelSize !== undefined ? kernelSize : 25;
-		sigma = sigma !== undefined ? sigma : 4.0;
-		resolution = resolution !== undefined ? resolution : 256;
-
-		// Render targets
-		this.renderTargetX = new WebGLRenderTarget(resolution, resolution, Pass.RGBALinear);
-
-		// Render targets
-		this.renderTargetY = new WebGLRenderTarget(resolution, resolution, Pass.RGBALinear);
-
-		// Copy material
-		this.copyUniforms = UniformsUtils.clone(CopyShader.uniforms);
-		this.copyUniforms["opacity"].value = strength;
-
-		// Copy material
-		this.materialCopy = new ShaderMaterial(
-			{
-				uniforms: this.copyUniforms,
-				vertexShader: CopyShader.vertexShader,
-				fragmentShader: CopyShader.fragmentShader,
-				blending: AdditiveBlending,
-				transparent: true
-			});
-
-		// Convolution material
-		this.convolutionUniforms = UniformsUtils.clone(ConvolutionShader.uniforms);
-		this.convolutionUniforms["uImageIncrement"].value = BloomPass.blurX;
-		this.convolutionUniforms["cKernel"].value = ConvolutionShader.buildKernel(sigma);
-		this.materialConvolution = new ShaderMaterial(
-			{
-				uniforms: this.convolutionUniforms,
-				vertexShader: ConvolutionShader.vertexShader,
-				fragmentShader: ConvolutionShader.fragmentShader,
-				defines:
-{
-	"KERNEL_SIZE_FLOAT": kernelSize.toFixed(1),
-	"KERNEL_SIZE_INT": kernelSize.toFixed(0)
-}
-			});
+		this.needsSwap = false;
+		this.kernelSize = kernelSize;
+		this.sigma = sigma;
+		this.resolution = resolution;
+		this.setSize(resolution, resolution);
 	}
 
-	render(renderer, writeBuffer, readBuffer, delta, maskActive, scene, camera)
+	/**
+	 * Bloom intensity.
+	 *
+	 * @property strength
+	 * @type {number}
+	 */
+	get strength()
 	{
-		if (maskActive)
-		{
-			renderer.context.disable(renderer.context.STENCIL_TEST);
-		}
+		return this.bloom.combineUniforms.strength.value;
+	}
 
-		// Render quad with blured scene into texture (convolution pass 1)
-		this.quad.material = this.materialConvolution;
-		this.convolutionUniforms["tDiffuse"].value = readBuffer.texture;
-		this.convolutionUniforms["uImageIncrement"].value = BloomPass.blurX;
-		renderer.setRenderTarget(this.renderTargetX);
-		renderer.clear(true, true, true);
-		renderer.render(this.scene, this.camera);
+	set strength(value)
+	{
+		this.bloom.combineUniforms.strength.value = value;
+	}
 
-		// Render quad with blured scene into texture (convolution pass 2)
-		this.convolutionUniforms["tDiffuse"].value = this.renderTargetX.texture;
-		this.convolutionUniforms["uImageIncrement"].value = BloomPass.blurY;
-		renderer.setRenderTarget(this.renderTargetY);
-		renderer.clear(true, true, true);
-		renderer.render(this.scene, this.camera);
+	render(renderer, writeBuffer, readBuffer, delta, maskActive)
+	{
+		renderer.autoClear = false;
+		this.bloom.render(renderer, writeBuffer, readBuffer, delta, maskActive);
+	}
 
-		// Render original scene with superimposed blur to texture
-		this.quad.material = this.materialCopy;
-		this.copyUniforms["tDiffuse"].value = this.renderTargetY.texture;
+	setSize(width, height)
+	{
+		this.bloom.setSize(width, height);
+	}
 
-		if (maskActive)
-		{
-			renderer.context.enable(renderer.context.STENCIL_TEST);
-		}
-
-		renderer.setRenderTarget(writeBuffer);
-		renderer.render(this.scene, this.camera);
+	dispose()
+	{
+		this.bloom.dispose();
 	}
 
 	toJSON(meta)
 	{
 		var data = super.toJSON(meta);
-
 		data.strength = this.strength;
 		data.kernelSize = this.kernelSize;
 		data.sigma = this.sigma;
 		data.resolution = this.resolution;
-
 		return data;
 	}
 }
-
-BloomPass.blurX = new Vector2(0.001953125, 0.0);
-BloomPass.blurY = new Vector2(0.0, 0.001953125);
 
 export {BloomPass};

@@ -14,7 +14,7 @@ class SSAONOHPassNode extends PassNode
 
 		this.addText(Locale.kernelRadius);
 		this.kernelRadius = new NumberBox(this);
-		this.kernelRadius.size.set(0, 18);
+		this.kernelRadius.size.set(80, 18);
 		this.kernelRadius.setStep(1.0);
 		this.kernelRadius.setOnChange(function()
 		{
@@ -25,8 +25,9 @@ class SSAONOHPassNode extends PassNode
 
 		this.addText(Locale.kernelSize);
 		this.kernelSize = new NumberBox(this);
-		this.kernelSize.size.set(0, 18);
+		this.kernelSize.size.set(80, 18);
 		this.kernelSize.setStep(1.0);
+		this.kernelSize.setRange(1, 128);
 		this.kernelSize.setOnChange(function()
 		{
 			Editor.addAction(new ChangeAction(self.pass, "kernelSize", self.kernelSize.getValue()));
@@ -36,7 +37,8 @@ class SSAONOHPassNode extends PassNode
 
 		this.addText(Locale.minDistance);
 		this.minDistance = new NumberBox(this);
-		this.minDistance.size.set(0, 18);
+		this.minDistance.size.set(80, 18);
+		this.minDistance.setStep(0.001);
 		this.minDistance.setOnChange(function()
 		{
 			Editor.addAction(new ChangeAction(self.pass, "minDistance", self.minDistance.getValue()));
@@ -46,7 +48,8 @@ class SSAONOHPassNode extends PassNode
 
 		this.addText(Locale.maxDistance);
 		this.maxDistance = new NumberBox(this);
-		this.maxDistance.size.set(0, 18);
+		this.maxDistance.size.set(80, 18);
+		this.maxDistance.setStep(0.001);
 		this.maxDistance.setOnChange(function()
 		{
 			Editor.addAction(new ChangeAction(self.pass, "maxDistance", self.maxDistance.getValue()));
