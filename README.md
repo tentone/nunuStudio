@@ -52,6 +52,20 @@ The project uses [Webpack](https://webpack.js.org/) to build and bundle its code
     2. Building: `npm run build-runtime` builds the runtime into `dist/`, `npm run build-editor` builds the editor into `docs/editor/`
     3. Checking: `npm run lint` and `npm test`, see [test/README.md](test/README.md)
 
+### Desktop installers
+
+Run `npm run package` to build the production editor, including its bundled runtime, and create an x64 installer for the operating system running the command. This does not change the package version or require the Angular website dependencies.
+
+| Build host | Installer | Requirements |
+| --- | --- | --- |
+| Windows | `build/desktop/nunu-studio_<version>_win_x64-Setup.exe` | Node.js 22; the existing NW.js builder includes the NSIS compiler. |
+| Linux (Debian/Ubuntu) | `build/desktop/nunu-studio_<version>_linux_x64.deb` | Node.js 22 and `dpkg-deb` (`sudo apt-get install dpkg`). |
+| macOS | `build/desktop/nunu-studio_<version>_mac_x64.dmg` | Node.js 22; macOS supplies `hdiutil`, `ditto`, and `codesign`. |
+
+The first build downloads the NW.js version configured in `package.json`. Installers bundle NW.js so users do not need Node.js. The Linux package adds a `nunu-studio` command and an application menu entry; install it with `sudo apt install ./build/desktop/nunu-studio_<version>_linux_x64.deb`. On macOS, open the disk image and drag nunuStudio to Applications. The macOS build targets Intel x64 and requires Rosetta on Apple Silicon. Installers are not signed with a distribution certificate; macOS distribution signing and notarization are separate release steps.
+
+To build all three platforms, run the **Desktop packages** workflow in GitHub Actions, or push a `v*` tag. The workflow runs `npm run package` on Windows, Linux, and macOS and makes each installer available as a downloadable artifact. Each installer must be built on its matching operating system. The existing `build-nwjs` commands remain available for ZIP builds.
+
 ## Embedding Application
 
 - Application developed with can be embedded into already existing web pages, and are compatible with frameworks like [Angular](https://angular.io/) or [React](https://reactjs.org/).

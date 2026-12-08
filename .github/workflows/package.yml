@@ -1,0 +1,46 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-22.04
+            platform: linux
+          - os: macos-15-intel
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build installer
+        run: npm run package
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: nunuStudio-${{ matrix.platform }}-x64
+          if-no-files-found: error
+          path: |
+            build/desktop/*-Setup.exe
+            build/desktop/*.deb
+            build/desktop/*.dmg

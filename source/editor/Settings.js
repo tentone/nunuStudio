@@ -253,7 +253,8 @@ class Settings
 		{
 			if (Nunu.runningOnDesktop())
 			{
-				var data = JSON.parse(FileSystem.readFile(Settings.CONFIG_FILE));
+				var file = FileSystem.fileExists(Settings.CONFIG_FILE) ? Settings.CONFIG_FILE : "config.json";
+				var data = JSON.parse(FileSystem.readFile(file));
 			}
 			else
 			{
@@ -281,7 +282,7 @@ class Settings
 
 }
 
-Settings.CONFIG_FILE = "config.json";
+Settings.CONFIG_FILE = Nunu.runningOnDesktop() ? window.require("path").join(window.nw.App.dataPath, "config.json") : "config.json";
 Settings.RADIAN = "r";
 Settings.DEGREE = "d";
 Settings.METER = "m";
