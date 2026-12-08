@@ -1,5 +1,5 @@
-import {Mesh, Texture, Color, ShaderMaterial, DoubleSide, Object3D} from "three";
-import createTextGeometry from "three-bmfont-text";
+import {Mesh, Texture, Color, ShaderMaterial, DoubleSide, Object3D, BufferGeometry, BufferAttribute} from "three";
+import createTextGeometry from "@jkshenton/three-bmfont-text";
 import TextBitmapShaderBitmap from "./text_bitmap_bitmap.glsl";
 import TextBitmapShaderSDF from "./text_bitmap_sdf.glsl";
 import TextBitmapShaderMSDF from "./text_bitmap_msdf.glsl";
@@ -13,7 +13,7 @@ import TextBitmapShaderVertex from "./text_bitmap_vertex.glsl";
  * Font atlas can be generate using the tool http:// www.angelcode.com/products/bmfont/
  *
  * Based on the three-bmfont-text library.
- *  - https:// github.com/Jam3/three-bmfont-text
+ *  - https://github.com/jkshenton/three-bmfont-text
  *  - https:// github.com/Jam3/load-bmfont
  *
  * @class TextBitmap
@@ -75,6 +75,10 @@ class TextBitmap extends Mesh
 		};
 
 		super(createTextGeometry(config), null);
+
+		// Bounds use the XYZ positions produced by updateGeometry instead of the library's XY positions.
+		this.geometry.computeBoundingBox = BufferGeometry.prototype.computeBoundingBox;
+		this.geometry.computeBoundingSphere = BufferGeometry.prototype.computeBoundingSphere;
 
 		this.name = "text";
 		this.type = "TextBitmap";
@@ -312,14 +316,17 @@ class TextBitmap extends Mesh
 	{
 		this.geometry.update(this.config);
 
-		if (this.fontScale !== 1.0)
+		// three.js picking and serialized geometries require three components per vertex.
+		var position = this.geometry.getAttribute("position");
+		var vertices = new Float32Array(position.count * 3);
+		for (var i = 0; i < position.count; i++)
 		{
-			var position = this.geometry.attributes.position.array;
-			for (var i = 0; i < position.length; i++)
-			{
-				position[i] *= this.fontScale;
-			}
+			vertices[i * 3] = position.getX(i) * this.fontScale;
+			vertices[i * 3 + 1] = position.getY(i) * this.fontScale;
 		}
+		this.geometry.setAttribute("position", new BufferAttribute(vertices, 3));
+		this.geometry.computeBoundingBox();
+		this.geometry.computeBoundingSphere();
 	}
 
 	toJSON(meta)
@@ -400,7 +407,7 @@ TextBitmap.RIGHT = "right";
 TextBitmap.fromJSON = function(data, texture)
 {
 	var object = new TextBitmap(data, texture, data.shader);
-	object.color = data.color;
+	object.color = typeof data.color === "object" ? new Color().copy(data.color) : new Color(data.color);
 	object.threshold = data.threshold;
 	object.smoothing = data.smoothing;
 	object.fontScale = data.fontScale;
