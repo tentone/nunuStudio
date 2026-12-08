@@ -1,13 +1,12 @@
-import {Group, Object3D} from "three";
-import {NodeGraph} from "escher.js/build/escher.module.js";
+import {Group} from "../misc/Group.js";
 
 /**
- * Node scripts are build using a graph composed of operations.
+ * Legacy node-script container retained for loading and saving existing projects.
  *
- * They can be used to create interaction without requiring any coding, logic can be build from provided blocks.
+ * Graphs are preserved as serialized data without executing or editing their nodes.
  *
  * @class NodeScript
- * @extends {Object}
+ * @extends {Group}
  * @module Script
  */
 class NodeScript extends Group
@@ -20,82 +19,41 @@ class NodeScript extends Group
 		this.name = "script";
 
 		/**
-		 * Node graph that composes this script.
+		 * Serialized node graph preserved for compatibility with existing projects.
 		 *
 		 * @attribute graph
-		 * @type {NodeGraph}
+		 * @type {Object}
 		 */
-		this.graph = new NodeGraph();
+		this.graph = {type: "NodeGraph", children: []};
 	}
 
 	/**
-	 * Add a node the graph, these nodes can be connected with other already existing nodes in the graph.
+	 * Copy the legacy graph data along with the group and its children.
 	 *
-	 * @method addNode
-	 * @param {Node} node Node to be added into the graph.
+	 * @method copy
+	 * @param {NodeScript} source Object to copy.
+	 * @param {boolean} recursive Copy children recursively.
+	 * @return {NodeScript} This object.
 	 */
-	addNode(node)
+	copy(source, recursive)
 	{
-		this.graph.addNode(node);
+		super.copy(source, recursive);
+		this.graph = JSON.parse(JSON.stringify(source.graph));
+		return this;
 	}
 
 	/**
-	 * Initialize script, automatically called by the runtime.
+	 * Serialize the group while preserving its legacy graph data.
 	 *
-	 * Compiles the script code and calls the script initialize method if it exists after the code is compiled.
-	 *
-	 * @method initialize
+	 * @method toJSON
+	 * @param {Object} meta Serialization metadata.
+	 * @return {Object} Serialized object.
 	 */
-	initialize()
-	{
-		Object3D.prototype.initialize.call(this);
-
-		// TODO <ADD CODE HERE>
-	}
-
-	/**
-	 * Update node script state runs the update methods from the node graph.
-	 *
-	 * @method update
-	 */
-	update(delta)
-	{
-		// TODO <ADD CODE HERE>
-
-		Object3D.prototype.update.call(this, delta);
-	}
-
-	/**
-	 * Disposes the script, can be used to clear resources when the program exits.
-	 *
-	 * Calls the script dispose method if it exists.
-	 *
-	 * @method dispose
-	 */
-	dispose()
-	{
-		// TODO <ADD CODE HERE>
-
-		Object3D.prototype.dispose.call(this);
-	}
-
-	/**
-	 * Call resize method if available.
-	 *
-	 * The resize method receives width and height as arguments.
-	 *
-	 * @method resize
-	 */
-	resize(x, y)
-	{
-		// TODO <ADD CODE HERE>
-	}
-
 	toJSON(meta)
 	{
-		var data = Object3D.prototype.toJSON.call(this, meta);
+		var data = super.toJSON(meta);
 
-		data.object.graph = this.graph.serialize();
+		data.object.graph = JSON.parse(JSON.stringify(this.graph));
 
 		return data;
 	}

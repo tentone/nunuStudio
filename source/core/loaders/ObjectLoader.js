@@ -1,5 +1,4 @@
 import {AnimationClip, Bone, Color, DefaultLoadingManager, FileLoader, Fog, FogExp2, InstancedBufferAttribute, LOD, Line, LineLoop, LineSegments, Points, Shape, Skeleton} from "three";
-import {Object2D} from "escher.js/build/escher.module.js";
 import {AmbientLight} from "../objects/lights/AmbientLight.js";
 import {AudioEmitter} from "../objects/audio/AudioEmitter.js";
 import {CubeCamera} from "../objects/cameras/CubeCamera.js";
@@ -804,7 +803,10 @@ class ObjectLoader extends ResourceContainer
 
 			case "NodeScript":
 				object = new NodeScript();
-				object.graph = Object2D.parse(data.graph);
+				if (data.graph !== undefined)
+				{
+					object.graph = JSON.parse(JSON.stringify(data.graph));
+				}
 				break;
 
 			case "RectAreaLight":

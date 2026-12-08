@@ -1,3 +1,123 @@
+.console-content
+{
+	font: 12px/1.5 monospace;
+	color: var(--color-light);
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.console-entry
+{
+	padding: 4px 6px;
+	border-bottom: 1px solid var(--bar-color);
+	overflow-wrap: anywhere;
+}
+
+.console-arguments
+{
+	display: flex;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 0 6px;
+	white-space: pre-wrap;
+}
+
+.console-value
+{
+	min-width: 0;
+	max-width: 100%;
+}
+
+.console-object
+{
+	display: inline-block;
+	max-width: 100%;
+	vertical-align: top;
+}
+
+.console-object > summary,
+.console-group > summary
+{
+	cursor: pointer;
+}
+
+.console-properties,
+.console-group-content
+{
+	padding-left: 16px;
+}
+
+.console-property-name,
+.console-number,
+.console-bigint,
+.console-boolean
+{
+	color: var(--color-graph);
+}
+
+.console-properties button
+{
+	background: var(--box-color);
+	color: var(--color-light);
+	border: 0;
+	cursor: pointer;
+}
+
+.console-warn
+{
+	color: var(--color-console-warn);
+	background: var(--color-console-warn-background);
+}
+
+.console-error
+{
+	color: var(--color-console-error);
+	background: var(--color-console-error-background);
+}
+
+.console-debug,
+.console-command,
+.console-result
+{
+	color: var(--color-graph);
+}
+
+.console-command > .console-arguments::before
+{
+	content: ">";
+}
+
+.console-result > .console-arguments::before
+{
+	content: "‹";
+}
+
+.console-group > summary > .console-arguments
+{
+	display: inline-flex;
+}
+
+.console-table
+{
+	border-collapse: collapse;
+	white-space: pre-wrap;
+	font: inherit;
+}
+
+.console-table th,
+.console-table td
+{
+	border: 1px solid var(--box-color);
+	padding: 3px 6px;
+	text-align: left;
+	vertical-align: top;
+}
+
+.console-table th
+{
+	background: var(--bar-color);
+}
+
 .activity-bar
 {
 	position: fixed !important;

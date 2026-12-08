@@ -34,8 +34,6 @@ import {TabComponent} from "../../../components/tabs/TabComponent.js";
 import {ContextMenu} from "../../../components/dropdown/ContextMenu.js";
 import {DocumentBody} from "../../../components/DocumentBody.js";
 import {Component} from "../../../components/Component.js";
-import {NodeScript} from "../../../../core/Main.js";
-import {NodeEditor} from "../node-editor/NodeEditor.js";
 
 /**
  * Represents a tree node element.
@@ -701,10 +699,6 @@ class TreeNode extends Component
 				else if (self.object instanceof Camera)
 				{
 					openTab(CameraEditor, self.object);
-				}
-				else if (self.object instanceof NodeScript)
-				{
-					openTab(NodeEditor, self.object);
 				}
 				else
 				{
