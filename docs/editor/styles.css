@@ -224,6 +224,31 @@ input:-webkit-autofill:active
 	transition-delay: 9999s;
 }
 
+.measurement-hint
+{
+	box-sizing: border-box;
+	padding: 5px 7px;
+	border-radius: 4px;
+	background: var(--bar-color);
+	color: var(--font-main-color);
+	font-size: 11px;
+	line-height: 1.4;
+}
+
+.measurement-label
+{
+	padding: 6px 10px;
+	border: 1px solid var(--color-yellow);
+	border-radius: 4px;
+	background: var(--bar-color);
+	color: var(--font-main-color);
+	font: bold 14px var(--font-main-family);
+	white-space: nowrap;
+	pointer-events: none;
+	user-select: none;
+	box-shadow: 0 2px 6px var(--color-black-alpha-20);
+}
+
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button
 {

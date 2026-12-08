@@ -1,4 +1,4 @@
-import {AxesHelper, Bone, BoxHelper, BufferGeometry, Camera, CameraHelper, DirectionalLight, DirectionalLightHelper, Float32BufferAttribute, HemisphereLight, HemisphereLightHelper, Light, LightProbe, Line, LineBasicMaterial, Material, Mesh, MeshStandardMaterial, Object3D, Plane, PointLight, PointLightHelper, Points, PointsMaterial, Raycaster, RectAreaLight, Scene, ShaderMaterial, SkinnedMesh, SpotLight, SpotLightHelper, Sprite, SpriteMaterial, Texture, Vector2, Vector3} from "three";
+import {AxesHelper, Bone, BoxHelper, Camera, CameraHelper, DirectionalLight, DirectionalLightHelper, HemisphereLight, HemisphereLightHelper, Light, LightProbe, Line, LineBasicMaterial, Material, Mesh, MeshStandardMaterial, Object3D, Plane, PointLight, PointLightHelper, Points, PointsMaterial, Raycaster, RectAreaLight, Scene, ShaderMaterial, SkinnedMesh, SpotLight, SpotLightHelper, Sprite, SpriteMaterial, Texture, Vector2, Vector3} from "three";
 import {ActionBundle} from "../../../history/action/ActionBundle.js";
 import {AddResourceAction} from "../../../history/action/resources/AddResourceAction.js";
 import {Audio} from "../../../../core/resources/Audio.js";
@@ -27,12 +27,12 @@ import {ObjectIcons} from "../../../utils/ObjectIcons.js";
 import {OrthographicCamera} from "../../../../core/objects/cameras/OrthographicCamera.js";
 import {PerspectiveCamera} from "../../../../core/objects/cameras/PerspectiveCamera.js";
 import {PhysicsObject} from "../../../../core/objects/physics/PhysicsObject.js";
-import {Measurement} from "../../../../core/objects/misc/Measurement.js";
 import {RendererCanvas} from "../../../components/RendererCanvas.js";
 import {Settings} from "../../../Settings.js";
 import {SpineAnimation} from "../../../../core/objects/spine/SpineAnimation.js";
 import {SwapAction} from "../../../history/action/objects/SwapAction.js";
 import {TabComponent} from "../../../components/tabs/TabComponent.js";
+import {Text} from "../../../components/Text.js";
 import {Video} from "../../../../core/resources/Video.js";
 import {VideoTexture} from "../../../../core/texture/VideoTexture.js";
 import {Viewport} from "../../../../core/objects/cameras/Viewport.js";
@@ -47,6 +47,7 @@ import {OrientationCube} from "./utils/OrientationCube.js";
 import {ObjectIconHelper} from "./helpers/ObjectIconHelper.js";
 import {LineHelper} from "./helpers/LineHelper.js";
 import {LightProbeHelper} from "./helpers/LightProbeHelper.js";
+import {MeasurementHelper} from "./helpers/MeasurementHelper.js";
 import {GridHelper} from "./helpers/GridHelper.js";
 import {EditorPlanarControls} from "./controls/EditorPlanarControls.js";
 import {EditorOrbitControls} from "./controls/EditorOrbitControls.js";
@@ -434,21 +435,22 @@ class SceneEditor extends TabComponent
 		this.helperScene.add(this.objectHelper);
 
 		/**
-		 * Temporary preview line while selecting measurement points.
+		 * Temporary annotation while selecting measurement points.
 		 *
 		 * @attribute measurementPreview
-		 * @type {Line}
+		 * @type {MeasurementHelper}
 		 */
-		var measurementPreviewGeometry = new BufferGeometry();
-		measurementPreviewGeometry.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 0, 0, 0], 3));
-		var measurementPreviewMaterial = new LineBasicMaterial({color: 0xFFFF00, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75});
-		this.measurementPreview = new Line(measurementPreviewGeometry, measurementPreviewMaterial);
+		this.measurementPreview = new MeasurementHelper(MeasurementHelper.DISTANCE);
 		this.measurementPreview.visible = false;
-		this.measurementPreview.frustumCulled = false;
-		this.measurementPreview.matrixAutoUpdate = false;
-		this.measurementPreview.matrix.identity();
-		this.measurementPreview.matrixWorld.identity();
 		this.helperScene.add(this.measurementPreview);
+
+		/**
+		 * Completed annotations retained until manually cleared or this tab is closed.
+		 *
+		 * @attribute measurements
+		 * @type {MeasurementHelper[]}
+		 */
+		this.measurements = [];
 
 		/**
 		 * Measurement points collected while using the measurement tool.
@@ -465,6 +467,14 @@ class SceneEditor extends TabComponent
 		 * @type {Plane}
 		 */
 		this.measurementPlane = new Plane(new Vector3(0, 1, 0), 0);
+
+		/**
+		 * Plane established by the first non-collinear area points.
+		 *
+		 * @attribute measurementAreaPlane
+		 * @type {Plane}
+		 */
+		this.measurementAreaPlane = null;
 
 		/**
 		 * Temporary vector reused when calculating measurement intersections.
@@ -653,6 +663,18 @@ class SceneEditor extends TabComponent
 		this.toolBar.setMode(Component.BOTTOM_LEFT);
 
 		/**
+		 * Non-blocking instructions for the active measurement tool.
+		 *
+		 * @attribute measurementHint
+		 * @type {Text}
+		 */
+		this.measurementHint = new Text(this);
+		this.measurementHint.element.classList.add("measurement-hint");
+		this.measurementHint.allowWordBreak(true);
+		this.measurementHint.setAlignment(Text.LEFT);
+		this.measurementHint.setVisibility(false);
+
+		/**
 		 * Event manager to handley keyboard shortcuts.
 		 *
 		 * @attribute manager
@@ -667,6 +689,10 @@ class SceneEditor extends TabComponent
 			{
 				if (self.container.focused)
 				{
+					if (key >= Keyboard.NUM1 && key <= Keyboard.NUM7)
+					{
+						event.preventDefault();
+					}
 					if (key === Keyboard.NUM1)
 					{
 						self.selectTool(SceneEditor.SELECT);
@@ -685,7 +711,15 @@ class SceneEditor extends TabComponent
 					}
 					else if (key === Keyboard.NUM5)
 					{
-						self.selectTool(SceneEditor.MEASURE);
+						self.selectTool(SceneEditor.MEASURE_DISTANCE);
+					}
+					else if (key === Keyboard.NUM6)
+					{
+						self.selectTool(SceneEditor.MEASURE_AREA);
+					}
+					else if (key === Keyboard.NUM7)
+					{
+						self.selectTool(SceneEditor.MEASURE_ANGLE);
 					}
 					else if (key === Keyboard.F)
 					{
@@ -827,6 +861,9 @@ class SceneEditor extends TabComponent
 
 	destroy() 
 	{
+		this.clearMeasurements();
+		this.measurementPreview.dispose();
+
 		super.destroy();
 
 		this.mouse.dispose();
@@ -888,48 +925,26 @@ class SceneEditor extends TabComponent
 		this.keyboard.update();
 
 		var isEditingObject = this.transform.update();
+		var wasMeasuring = this.isMeasurementTool();
+
+		if (this.isMeasurementTool() && this.container.focused)
+		{
+			if (this.keyboard.keyJustPressed(Keyboard.ESC))
+			{
+				this.resetMeasurement();
+			}
+			else if (this.mode === SceneEditor.MEASURE_AREA && this.keyboard.keyJustPressed(Keyboard.ENTER))
+			{
+				this.finishMeasurement();
+			}
+		}
 
 		// Check if mouse is inside canvas
 		if (this.mouse.insideCanvas())
 		{
-			if (this.mode === SceneEditor.MEASURE)
+			if (this.isMeasurementTool())
 			{
-				this.measurementPlane.constant = -this.gridHelper.position.y;
-				this.updateRaycasterFromMouse();
-
-				var hoverPoint = this.getMeasurementPoint();
-
-				if (this.mouse.buttonJustPressed(Mouse.RIGHT))
-				{
-					this.measurementPoints.length = 0;
-                        	this.measurementPreview.visible = false;
-				}
-
-				if (this.measurementPoints.length === 1 && hoverPoint !== null)
-				{
-					this.updateMeasurementPreview(this.measurementPoints[0], hoverPoint);
-				}
-				else
-				{
-                        	this.measurementPreview.visible = false;
-				}
-
-				if (hoverPoint !== null && this.mouse.buttonJustPressed(Mouse.LEFT))
-				{
-					this.measurementPoints.push(hoverPoint.clone());
-
-					if (this.measurementPoints.length === 2)
-					{
-						this.createMeasurement(this.measurementPoints[0], this.measurementPoints[1]);
-						this.measurementPoints.length = 0;
-                                	this.measurementPreview.visible = false;
-					}
-				}
-
-				if (this.mouse.buttonDoubleClicked(Mouse.LEFT))
-				{
-					this.selectObjectWithMouse();
-				}
+				this.updateMeasurement();
 			}
 			else if (this.mode === SceneEditor.SELECT)
 			{
@@ -950,7 +965,7 @@ class SceneEditor extends TabComponent
 			// Lock mouse when camera is moving
 			if (Editor.settings.editor.lockMouse && Nunu.runningOnDesktop())
 			{
-				if (!isEditingObject && (this.mouse.buttonJustPressed(Mouse.LEFT) || this.mouse.buttonJustPressed(Mouse.RIGHT) || this.mouse.buttonJustPressed(Mouse.MIDDLE)))
+				if (!isEditingObject && !wasMeasuring && (this.mouse.buttonJustPressed(Mouse.LEFT) || this.mouse.buttonJustPressed(Mouse.RIGHT) || this.mouse.buttonJustPressed(Mouse.MIDDLE)))
 				{
 					this.mouse.setLock(true);
 				}
@@ -967,7 +982,10 @@ class SceneEditor extends TabComponent
 			else
 			{
 			// Update controls
-				this.controls.update(this.mouse, this.keyboard);
+				if (!wasMeasuring || !this.mouse.buttonPressed(Mouse.LEFT))
+				{
+					this.controls.update(this.mouse, this.keyboard);
+				}
 
 				// Update grid helper position
 				this.gridHelper.position.x = this.controls.position.x - this.controls.position.x % Editor.settings.editor.gridSpacing;
@@ -998,16 +1016,23 @@ class SceneEditor extends TabComponent
 
 	}
 
-	updateMeasurementPreview(start, end) 
+	/**
+	 * Check whether the active tool places measurement annotations.
+	 *
+	 * @method isMeasurementTool
+	 * @return {boolean} True for distance, area and angle tools.
+	 */
+	isMeasurementTool()
 	{
-		var position = this.measurementPreview.geometry.attributes.position;
-		position.setXYZ(0, start.x, start.y, start.z);
-		position.setXYZ(1, end.x, end.y, end.z);
-		position.needsUpdate = true;
-		this.measurementPreview.geometry.computeBoundingSphere();
-		this.measurementPreview.visible = true;
+		return this.mode === SceneEditor.MEASURE_DISTANCE || this.mode === SceneEditor.MEASURE_AREA || this.mode === SceneEditor.MEASURE_ANGLE;
 	}
 
+	/**
+	 * Pick visible scene geometry, falling back to the grid or established area plane.
+	 *
+	 * @method getMeasurementPoint
+	 * @return {Vector3} World-space point, or null if no intersection is available.
+	 */
 	getMeasurementPoint() 
 	{
 		if (this.scene === null)
@@ -1015,11 +1040,23 @@ class SceneEditor extends TabComponent
 			return null;
 		}
 
-		var intersects = this.raycaster.intersectObjects(this.scene.children, true);
-
-		if (intersects.length > 0)
+		if (this.measurementAreaPlane !== null)
 		{
-			return intersects[0].point.clone();
+			return this.raycaster.ray.intersectPlane(this.measurementAreaPlane, this.measurementIntersection) !== null ? this.measurementIntersection.clone() : null;
+		}
+
+		var intersects = this.raycaster.intersectObjects(this.scene.children, true);
+		for (var i = 0; i < intersects.length; i++)
+		{
+			var object = intersects[i].object;
+			while (object !== null && object.visible)
+			{
+				object = object.parent;
+			}
+			if (object === null)
+			{
+				return intersects[i].point.clone();
+			}
 		}
 
 		if (this.raycaster.ray.intersectPlane(this.measurementPlane, this.measurementIntersection) !== null)
@@ -1030,16 +1067,113 @@ class SceneEditor extends TabComponent
 		return null;
 	}
 
-	createMeasurement(start, end) 
+	/**
+	 * Collect points and preview the active measurement. Right-click cancels the draft.
+	 *
+	 * @method updateMeasurement
+	 */
+	updateMeasurement()
 	{
-		if (this.scene === null)
+		this.measurementPlane.constant = -this.gridHelper.position.y;
+		this.updateRaycasterFromMouse();
+
+		if (this.mouse.buttonJustPressed(Mouse.RIGHT))
 		{
+			this.resetMeasurement();
 			return;
 		}
 
-		var measurement = new Measurement();
-		measurement.setPoints(start, end);
-		Editor.addObject(measurement, this.scene);
+		var point = this.getMeasurementPoint();
+		var points = this.measurementPoints;
+		var closesArea = false;
+		if (this.mode === SceneEditor.MEASURE_AREA && points.length >= 3)
+		{
+			var first = points[0].clone().project(this.camera);
+			var x = (first.x - this.normalized.x) * this.canvas.size.x * 0.5;
+			var y = (first.y - this.normalized.y) * this.canvas.size.y * 0.5;
+			closesArea = x * x + y * y <= 100;
+		}
+
+		if (this.mouse.buttonJustPressed(Mouse.LEFT))
+		{
+			if (closesArea)
+			{
+				this.finishMeasurement();
+				return;
+			}
+			if (point !== null && (points.length === 0 || point.distanceToSquared(points[points.length - 1]) > 1e-12))
+			{
+				points.push(point);
+				if (this.mode === SceneEditor.MEASURE_AREA && points.length >= 3 && this.measurementAreaPlane === null)
+				{
+					var normal = points[1].clone().sub(points[0]).cross(point.clone().sub(points[0]));
+					if (normal.lengthSq() > 1e-12)
+					{
+						this.measurementAreaPlane = new Plane().setFromNormalAndCoplanarPoint(normal.normalize(), points[0]);
+					}
+				}
+				if (this.mode === SceneEditor.MEASURE_DISTANCE && points.length === 2 || this.mode === SceneEditor.MEASURE_ANGLE && points.length === 3)
+				{
+					this.finishMeasurement();
+					return;
+				}
+			}
+		}
+
+		var preview = points.slice();
+		if (point !== null && points.length > 0 && !closesArea && point.distanceToSquared(points[points.length - 1]) > 1e-12)
+		{
+			preview.push(point);
+		}
+		this.measurementPreview.setPoints(preview);
+		this.measurementPreview.visible = points.length > 0;
+	}
+
+	/**
+	 * Retain a completed annotation in the editor helper scene and restore normal selection.
+	 *
+	 * @method finishMeasurement
+	 */
+	finishMeasurement()
+	{
+		var measurement = new MeasurementHelper(this.mode);
+		measurement.setPoints(this.measurementPoints);
+		if (measurement.value === null || this.mode === SceneEditor.MEASURE_AREA && measurement.value < 1e-10)
+		{
+			measurement.dispose();
+			return;
+		}
+		this.helperScene.add(measurement);
+		this.measurements.push(measurement);
+		this.selectTool(SceneEditor.SELECT);
+	}
+
+	/**
+	 * Cancel only the unfinished annotation.
+	 *
+	 * @method resetMeasurement
+	 */
+	resetMeasurement()
+	{
+		this.measurementPoints.length = 0;
+		this.measurementAreaPlane = null;
+		this.measurementPreview.setPoints([]);
+		this.measurementPreview.visible = false;
+	}
+
+	/**
+	 * Manually clear all completed measurements and the current draft.
+	 *
+	 * @method clearMeasurements
+	 */
+	clearMeasurements()
+	{
+		this.resetMeasurement();
+		for (var i = 0; i < this.measurements.length; i++)
+		{
+			this.measurements[i].dispose();
+		}
+		this.measurements.length = 0;
 	}
 
 	/**
@@ -1075,7 +1209,13 @@ class SceneEditor extends TabComponent
 
 		if (this.canvas.cssRenderer !== null)
 		{
+			this.measurementPreview.updateLabel(this.camera, this.canvas.size.y);
+			for (var i = 0; i < this.measurements.length; i++)
+			{
+				this.measurements[i].updateLabel(this.camera, this.canvas.size.y);
+			}
 			this.canvas.cssRenderer.render(this.scene, this.camera);
+			this.canvas.cssRenderer.render(this.helperScene, this.camera);
 		}
 
 		renderer.render(this.helperScene, this.camera);
@@ -1283,11 +1423,11 @@ class SceneEditor extends TabComponent
 	 */
 	selectTool(tool) 
 	{
-		var previousMode = this.mode;
-
 		if (tool !== undefined)
 		{
+			this.resetMeasurement();
 			this.mode = tool;
+			this.measurementPreview.mode = tool;
 		}
 
 		if (this.mode === SceneEditor.MOVE)
@@ -1308,30 +1448,30 @@ class SceneEditor extends TabComponent
 		{
 			this.transform.setMode(TransformControls.NONE);
 		}
-		else if (this.mode === SceneEditor.MEASURE)
+		else if (this.isMeasurementTool())
 		{
 			this.transform.setMode(TransformControls.NONE);
-			this.measurementPoints.length = 0;
-			this.measurementPreview.visible = false;
 
-			if (tool === SceneEditor.MEASURE)
-			{
-				Editor.alert(Locale.selectMeasurementPoints);
-			}
-		}
-		else
-		{
-			this.measurementPoints.length = 0;
-			this.measurementPreview.visible = false;
+			var hint = this.mode === SceneEditor.MEASURE_DISTANCE ? Locale.selectDistancePoints : this.mode === SceneEditor.MEASURE_AREA ? Locale.selectAreaPoints : Locale.selectAnglePoints;
+			this.measurementHint.setText(hint);
 		}
 
-		if (previousMode === SceneEditor.MEASURE && this.mode !== SceneEditor.MEASURE)
-		{
-			this.measurementPoints.length = 0;
-			this.measurementPreview.visible = false;
-		}
-
+		this.measurementHint.setVisibility(this.isMeasurementTool());
+		this.updateMeasurementHint();
 		this.toolBar.selectTool(this.mode);
+	}
+
+	/**
+	 * Fit the measurement instructions into the top-left corner of the viewport.
+	 *
+	 * @method updateMeasurementHint
+	 */
+	updateMeasurementHint()
+	{
+		this.measurementHint.position.set(this.sideBar.size.x + 8, 8);
+		this.measurementHint.size.x = Math.max(0, Math.min(300, this.size.x - this.sideBar.size.x - 16));
+		this.measurementHint.updateInterface();
+		this.measurementHint.element.style.height = "auto";
 	}
 
 	/**
@@ -1477,6 +1617,8 @@ class SceneEditor extends TabComponent
 		this.toolBar.position.set(this.size.x / 2 - this.toolBar.size.x / 2, 5);
 		this.toolBar.updateInterface();
 
+		this.updateMeasurementHint();
+
 		var width = this.size.x - this.sideBar.size.x;
 		var height = this.size.y;
 
@@ -1499,7 +1641,9 @@ SceneEditor.SELECT = 0;
 SceneEditor.MOVE = 100;
 SceneEditor.SCALE = 101;
 SceneEditor.ROTATE = 102;
-SceneEditor.MEASURE = 103;
+SceneEditor.MEASURE_DISTANCE = MeasurementHelper.DISTANCE;
+SceneEditor.MEASURE_AREA = MeasurementHelper.AREA;
+SceneEditor.MEASURE_ANGLE = MeasurementHelper.ANGLE;
 
 SceneEditor.prototype.createRenderer = RendererCanvas.prototype.createRenderer;
 SceneEditor.prototype.reloadContext = RendererCanvas.prototype.reloadContext;

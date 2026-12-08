@@ -224,15 +224,21 @@ class CSS3DRenderer
 		var fov = camera.projectionMatrix.elements[5] * this.halfSize.y;
 
 		// If the camera fov is diferrent from the cached one ajust values.
-		if (this.cache.camera.fov !== fov)
+		if (this.cache.camera.fov !== fov || this.cache.camera.perspective !== camera.isPerspectiveCamera)
 		{
 			if (camera.isPerspectiveCamera)
 			{
 				this.domElement.style.WebkitPerspective = fov + "px";
 				this.domElement.style.perspective = fov + "px";
 			}
+			else
+			{
+				this.domElement.style.WebkitPerspective = "none";
+				this.domElement.style.perspective = "none";
+			}
 
 			this.cache.camera.fov = fov;
+			this.cache.camera.perspective = camera.isPerspectiveCamera;
 		}
 
 		// Update the scene world matrix

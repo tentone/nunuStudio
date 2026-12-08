@@ -58,9 +58,22 @@ class ToolBar extends Component
 		{
 			self.parent.selectTool(SceneEditor.ROTATE);
 		});
-		this.measure = tool.addToggleOption(Locale.measure + " (CTRL+5)", Global.FILE_PATH + "icons/misc/ruler.png", function()
+		var measurements = this.addGroup();
+		this.measureDistance = measurements.addToggleOption(Locale.measureDistance + " (CTRL+5)", Global.FILE_PATH + "icons/misc/ruler.png", function()
 		{
-			self.parent.selectTool(SceneEditor.MEASURE);
+			self.parent.selectTool(SceneEditor.MEASURE_DISTANCE);
+		});
+		this.measureArea = measurements.addToggleOption(Locale.measureArea + " (CTRL+6)", Global.FILE_PATH + "icons/tools/measure-area.svg", function()
+		{
+			self.parent.selectTool(SceneEditor.MEASURE_AREA);
+		});
+		this.measureAngle = measurements.addToggleOption(Locale.measureAngle + " (CTRL+7)", Global.FILE_PATH + "icons/tools/measure-angle.svg", function()
+		{
+			self.parent.selectTool(SceneEditor.MEASURE_ANGLE);
+		});
+		this.clearMeasurements = measurements.addOption(Locale.clearMeasurements, Global.FILE_PATH + "icons/misc/delete.png", function()
+		{
+			self.parent.clearMeasurements();
 		});
 
 		var zoom = this.addGroup();
@@ -78,7 +91,9 @@ class ToolBar extends Component
 		this.move.setSelected(tool === SceneEditor.MOVE);
 		this.scale.setSelected(tool === SceneEditor.SCALE);
 		this.rotate.setSelected(tool === SceneEditor.ROTATE);
-		this.measure.setSelected(tool === SceneEditor.MEASURE);
+		this.measureDistance.setSelected(tool === SceneEditor.MEASURE_DISTANCE);
+		this.measureArea.setSelected(tool === SceneEditor.MEASURE_AREA);
+		this.measureAngle.setSelected(tool === SceneEditor.MEASURE_ANGLE);
 	}
 
 	/**
