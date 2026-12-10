@@ -18,10 +18,10 @@ class AnimationClipMenuBar extends Component
 	{
 		super(parent, "div");
 
-		this.element.style.backgroundColor = "var(--bar-color)";
+		this.addClass("animation-clip-options");
 		this.element.style.position = "relative";
 		this.element.style.width = "100%";
-		this.element.style.height = "30px";
+		this.element.style.height = "38px";
 
 		this.editor = editor;
 		this.animation = animation;
@@ -29,12 +29,14 @@ class AnimationClipMenuBar extends Component
 		var self = this;
 
 		var text = new Text(this);
+		text.addClass("animation-clip-label");
 		text.position.set(5, 5);
 		text.size.set(50, 20);
 		text.setText(Locale.enabled);
 		text.updateInterface();
 
 		this.enabled = new CheckBox(this);
+		this.enabled.element.title = Locale.enabled;
 		this.enabled.position.set(55, 5);
 		this.enabled.size.set(18, 18);
 		this.enabled.updateInterface();
@@ -46,11 +48,14 @@ class AnimationClipMenuBar extends Component
 
 		var text = new Text(this);
 		text.position.set(70, 5);
+		text.addClass("animation-clip-label");
 		text.size.set(100, 20);
 		text.setText(Locale.duration);
 		text.updateInterface();
 
 		this.duration = new NumberBox(this);
+		this.duration.element.setAttribute("aria-label", Locale.duration);
+		this.duration.element.title = Locale.duration;
 		this.duration.position.set(150, 5);
 		this.duration.size.set(60, 18);
 		this.duration.updateInterface();
@@ -63,13 +68,16 @@ class AnimationClipMenuBar extends Component
 
 		var text = new Text(this);
 		text.position.set(190, 5);
+		text.addClass("animation-clip-label");
 		text.size.set(100, 20);
 		text.setText(Locale.loop);
 		text.updateInterface();
 
 		this.loop = new DropdownList(this);
+		this.loop.select.setAttribute("aria-label", Locale.loop);
+		this.loop.select.title = Locale.loop;
 		this.loop.position.set(260, 5);
-		this.loop.size.set(90, 18);
+		this.loop.size.set(102, 24);
 		this.loop.addValue("Once", LoopOnce);
 		this.loop.addValue(Locale.repeat, LoopRepeat);
 		this.loop.addValue("PingPong", LoopPingPong);
@@ -82,11 +90,14 @@ class AnimationClipMenuBar extends Component
 
 		var text = new Text(this);
 		text.position.set(335, 5);
+		text.addClass("animation-clip-label");
 		text.size.set(100, 20);
 		text.setText(Locale.speed);
 		text.updateInterface();
 
 		this.timeScale = new NumberBox(this);
+		this.timeScale.element.setAttribute("aria-label", Locale.speed);
+		this.timeScale.element.title = Locale.speed;
 		this.timeScale.position.set(410, 5);
 		this.timeScale.size.set(60, 18);
 		this.timeScale.updateInterface();

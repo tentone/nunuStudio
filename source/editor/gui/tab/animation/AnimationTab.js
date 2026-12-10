@@ -30,6 +30,7 @@ class AnimationTab extends TabComponent
 		super(parent, closeable, container, index, Locale.animation, Global.FILE_PATH + "icons/misc/animation.png");
 
 		var self = this;
+		this.addClass("animation-editor");
 
 		this.mixer = null;
 		this.object = null;
@@ -45,11 +46,8 @@ class AnimationTab extends TabComponent
 		 * @type {Component}
 		 */
 		this.bar = new Component(this, "div");
-		this.bar.size.set(0, 25);
-		this.bar.element.style.position = "absolute";
-		this.bar.element.style.height = "25px";
-		this.bar.element.style.width = "100%";
-		this.bar.element.style.backgroundColor = "var(--bar-color)";
+		this.bar.addClass("animation-toolbar");
+		this.bar.size.set(0, 42);
 
 		/**
 		 * Add animation clip button.
@@ -58,8 +56,8 @@ class AnimationTab extends TabComponent
 		 * @type {ButtonText}
 		 */
 		this.add = new ButtonText(this.bar);
-		this.add.position.set(0, 0);
-		this.add.size.set(100, this.bar.size.y);
+		this.add.addClass("animation-add");
+		this.add.size.set(106, 28);
 		this.add.setText(Locale.add);
 		this.add.updateInterface();
 		this.add.setOnClick(function()
@@ -123,8 +121,8 @@ class AnimationTab extends TabComponent
 		});
 
 		this.play = new ButtonText(this.bar);
-		this.play.position.set(100, 0);
-		this.play.size.set(100, this.bar.size.y);
+		this.play.addClass("animation-play");
+		this.play.size.set(84, 28);
 		this.play.setText(Locale.play);
 		this.play.updateInterface();
 		this.play.setOnClick(function()
@@ -138,19 +136,18 @@ class AnimationTab extends TabComponent
 			if (self.mixer.playing)
 			{
 				self.mixer.pause();
-				self.play.setText(Locale.play);
 			}
 			else
 			{
 				self.mixer.play();
-				self.play.setText("Pause");
 			}
+			self.updatePlayback();
 		});
 
 		this.stop = new ButtonText(this.bar);
-		this.stop.position.set(200, 0);
-		this.stop.size.set(100, this.bar.size.y);
-		this.stop.setText("Stop");
+		this.stop.addClass("animation-stop");
+		this.stop.size.set(76, 28);
+		this.stop.setText(Locale.stop);
 		this.stop.updateInterface();
 		this.stop.setOnClick(function()
 		{
@@ -160,16 +157,21 @@ class AnimationTab extends TabComponent
 				return;
 			}
 
-			self.play.setText(Locale.play);
 			self.mixer.stop();
+			self.updatePlayback();
 		});
 
+		this.zoomText = new Text(this.bar);
+		this.zoomText.addClass("animation-zoom-label");
+		this.zoomText.setText(Locale.zoom);
+		this.zoomText.size.set(40, 20);
+		this.zoomText.updateSize();
+
 		this.zoomSlider = new Slider(this.bar);
-		this.zoomSlider.size.set(100, 15);
-		this.zoomSlider.position.set(30, 0);
+		this.zoomSlider.addClass("animation-zoom");
+		this.zoomSlider.size.set(100, 20);
 		this.zoomSlider.setStep(10);
 		this.zoomSlider.setRange(20, 1000);
-		this.zoomSlider.updatePosition(Component.TOP_RIGHT);
 		this.zoomSlider.updateSize();
 		this.zoomSlider.setValue(this.zoom);
 		this.zoomSlider.setOnChange(function()
@@ -179,12 +181,21 @@ class AnimationTab extends TabComponent
 		});
 		this.zoomSlider.text.style.right = "5px";
 
-		this.zoomText = new Text(this.bar);
-		this.zoomText.setText(Locale.zoom);
-		this.zoomText.size.set(90, 15);
-		this.zoomText.position.set(110, 0);
-		this.zoomText.updatePosition(Component.TOP_RIGHT);
-		this.zoomText.updateSize();
+		var buttons = [this.add, this.play, this.stop];
+		for (var i = 0; i < buttons.length; i++)
+		{
+			buttons[i].element.setAttribute("role", "button");
+			buttons[i].element.tabIndex = 0;
+			buttons[i].addEvent("keydown", function(event)
+			{
+				if (event.key === "Enter" || event.key === " ")
+				{
+					event.preventDefault();
+					this.click();
+				}
+			});
+		}
+		this.updatePlayback();
 
 		/**
 		 * Timeline division (movable tab) occupies the hole tab except for the options bar.
@@ -195,6 +206,7 @@ class AnimationTab extends TabComponent
 		 * @type {Component}
 		 */
 		this.timeline = new Component(this, "div");
+		this.timeline.addClass("animation-timeline");
 		this.timeline.element.style.overflowY = "auto";
 
 		/**
@@ -204,7 +216,7 @@ class AnimationTab extends TabComponent
 		 * @type {Division}
 		 */
 		this.info = new Division(this.timeline);
-		this.info.element.style.backgroundColor = "var(--bar-color)";
+		this.info.addClass("animation-info");
 
 		/**
 		 * Tracks section.
@@ -213,6 +225,7 @@ class AnimationTab extends TabComponent
 		 * @type {Division}
 		 */
 		this.tracks = new Division(this.timeline);
+		this.tracks.addClass("animation-tracks");
 
 		/**
 		 * Text shown when there is no object selected to display animation timeline.
@@ -221,6 +234,7 @@ class AnimationTab extends TabComponent
 		 * @type {Text}
 		 */
 		this.emptyText = new Text(this);
+		this.emptyText.addClass("animation-empty");
 		this.emptyText.allowWordBreak(true);
 		this.emptyText.setTextSize(12);
 		this.emptyText.setTextColor("var(--color-light)");
@@ -236,7 +250,7 @@ class AnimationTab extends TabComponent
 		 * @type {Component}
 		 */
 		this.tab = document.createElement("div");
-		this.tab.style.backgroundColor = "var(--bar-color)";
+		this.tab.className = "animation-divider";
 		this.tab.style.position = "absolute";
 		this.tab.style.cursor = "e-resize";
 		this.tab.style.width = "5px";
@@ -285,7 +299,7 @@ class AnimationTab extends TabComponent
 			this.clearTimeline();
 		}
 
-		this.emptyText.setVisibility(this.object === null);
+		this.updateInterface();
 	}
 
 	activate() 
@@ -301,9 +315,22 @@ class AnimationTab extends TabComponent
 
 		if (this.mixer !== null && this.mixer.playing)
 		{
-			this.play.setText(Locale.play);
 			this.mixer.stop();
+			this.updatePlayback();
 		}
+	}
+
+	/**
+	 * Synchronize the transport label and icon with animation playback.
+	 *
+	 * @method updatePlayback
+	 */
+	updatePlayback()
+	{
+		var playing = this.mixer !== null && this.mixer.playing;
+		this.play.setText(playing ? Locale.pause : Locale.play);
+		this.play.element.classList.toggle("playing", playing);
+		this.play.element.setAttribute("aria-pressed", String(playing));
 	}
 
 	updateSelection() 
@@ -320,10 +347,10 @@ class AnimationTab extends TabComponent
 	{
 		if (this.mixer !== null)
 		{
-			this.play.setText(Locale.play);
 			this.mixer.stop();
 			this.mixer.dispose();
 			this.mixer = null;
+			this.updatePlayback();
 		}
 	}
 
@@ -364,7 +391,7 @@ class AnimationTab extends TabComponent
 		{
 			for (var i = 0; i < this.mixer._actions.length; i++)
 			{
-				this.animations[i].seek.style.left = this.mixer._actions[i].time * this.zoom + "px";
+				this.animations[i].seek.style.left = AnimationClipTrack.PADDING + this.mixer._actions[i].time * this.zoom + "px";
 			}
 
 			this.mixer.update(this.clock.update().getDelta());
@@ -384,6 +411,11 @@ class AnimationTab extends TabComponent
 	 */
 	clearTimeline() 
 	{
+		for (var i = 0; i < this.animations.length; i++)
+		{
+			this.animations[i].manager.destroy();
+		}
+		this.animations = [];
 		this.tracks.removeAllChildren();
 		this.info.removeAllChildren();
 	}
@@ -396,7 +428,6 @@ class AnimationTab extends TabComponent
 	createTimeline() 
 	{
 		this.clearTimeline();
-		this.animations = [];
 
 		if (this.object !== null && this.object.animations !== undefined)
 		{
@@ -486,10 +517,17 @@ class AnimationTab extends TabComponent
 	{
 		if (this.visible)
 		{
-		// Timeline
+			// Timeline
 			this.timeline.position.set(0, this.bar.size.y);
 			this.timeline.size.set(this.size.x, this.size.y - this.bar.size.y);
 			this.timeline.updateInterface();
+
+			// Keep both columns usable while resizing the tab or its divider.
+			var width = this.timeline.element.clientWidth;
+			if (width > 0)
+			{
+				this.tab.position = Math.max(Math.min(210, width * 0.45), Math.min(this.tab.position, width - 180));
+			}
 
 			// Tab
 			this.tab.style.left = this.tab.position + "px";
@@ -500,12 +538,15 @@ class AnimationTab extends TabComponent
 		
 			// Tracks
 			this.tracks.position.set(this.tab.position + 5, 0);
-			this.tracks.size.set(this.size.x - this.tracks.position.x, this.size.y - this.bar.size.y);
+			this.tracks.size.set(Math.max(0, width - this.tracks.position.x), this.size.y - this.bar.size.y);
 			this.tracks.updateInterface();
 		
 			// Empty text
-			this.emptyText.position.set(0, 0);
-			this.emptyText.size.set(this.size.x, this.size.y);
+			var empty = this.object === null || this.object.animations === undefined || this.object.animations.length === 0;
+			this.emptyText.setText(this.object === null ? Locale.selectObjectEditAnimation : Locale.noAnimations);
+			this.emptyText.setVisibility(empty);
+			this.emptyText.position.set(0, this.bar.size.y);
+			this.emptyText.size.set(this.size.x, this.size.y - this.bar.size.y);
 			this.emptyText.updateInterface();
 
 			// Element

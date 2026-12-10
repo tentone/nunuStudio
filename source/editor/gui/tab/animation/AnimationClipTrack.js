@@ -1,4 +1,5 @@
 import {EventManager} from "../../../../core/utils/EventManager.js";
+import {Locale} from "../../../locale/LocaleManager.js";
 import {Editor} from "../../../Editor.js";
 import {Component} from "../../../components/Component.js";
 import {AnimationTrackButton} from "./AnimationTrackButton.js";
@@ -23,7 +24,7 @@ class AnimationClipTrack
 		var tracks = animation.tracks;
 
 		var width = this.editor.zoom * animation.duration;
-		var height = 30 * tracks.length;
+		var height = AnimationTrack.HEIGHT * tracks.length;
 
 		var self = this;
 
@@ -43,57 +44,76 @@ class AnimationClipTrack
 		 */
 		this.options = new AnimationClipMenuBar(this.editor.tracks, this.editor, animation);
 
-		this.timeline = document.createElement("div");
-		this.timeline.style.overflowX = "auto";
+		var heading = document.createElement("div");
+		heading.className = "animation-track-heading";
+		heading.style.height = AnimationClipTrack.RULER_HEIGHT + "px";
+		heading.textContent = Locale.attribute;
+		this.editor.info.element.appendChild(heading);
+
+		var timeline = new Component(this.editor.tracks, "div");
+		this.timeline = timeline.element;
+		this.timeline.className = "animation-clip-timeline";
+		this.timeline.style.overflowX = "scroll";
 		this.timeline.style.overflowY = "hidden";
 		this.timeline.style.position = "relative";
 		this.timeline.style.width = "100%";
-		this.timeline.style.height = height + 1 + "px";
-		this.editor.tracks.element.appendChild(this.timeline);
+		this.timeline.style.height = height + AnimationClipTrack.RULER_HEIGHT + AnimationClipTrack.SCROLLBAR_HEIGHT + "px";
+
+		var content = new Component(timeline, "div");
+		content.addClass("animation-clip-content");
+		content.element.style.position = "relative";
+		content.element.style.width = width + AnimationClipTrack.PADDING * 2 + "px";
+		content.element.style.height = height + AnimationClipTrack.RULER_HEIGHT + "px";
+
+		// Keep ruler labels readable at every zoom level.
+		var interval = 64 / this.editor.zoom;
+		var magnitude = Math.pow(10, Math.floor(Math.log10(interval)));
+		var fraction = interval / magnitude;
+		var step = (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10) * magnitude;
+		content.element.style.setProperty("--timeline-major-step", step * this.editor.zoom + "px");
+		content.element.style.setProperty("--timeline-minor-step", step * this.editor.zoom / 5 + "px");
+		content.element.style.setProperty("--timeline-row-height", AnimationTrack.HEIGHT + "px");
+
+		var ruler = document.createElement("div");
+		ruler.className = "animation-ruler";
+		ruler.style.height = AnimationClipTrack.RULER_HEIGHT + "px";
+		content.element.appendChild(ruler);
+		for (var i = 0; i <= animation.duration / step; i++)
+		{
+			var label = document.createElement("span");
+			label.style.left = AnimationClipTrack.PADDING + i * step * this.editor.zoom + "px";
+			label.textContent = Number((i * step).toFixed(3)) + " s";
+			ruler.appendChild(label);
+		}
 
 		/**
-		 * Timeline grid canvas where the timeline is drawn into.
+		 * Timeline grid styled with theme colors and zoom-dependent intervals.
 		 *
 		 * @attribute timegrid
-		 * @type {Component}
+		 * @type {HTMLCanvasElement}
 		 */
 		this.timegrid = document.createElement("canvas");
+		this.timegrid.className = "animation-timegrid";
 		this.timegrid.width = width + 1;
 		this.timegrid.height = height + 1;
-		this.timeline.appendChild(this.timegrid);
-
-		var context = this.timegrid.getContext("2d");
-		context.fillStyle = "#222222";
-		for (var l = 0; l <= height; l += 30)
-		{
-			context.fillRect(0, l, width, 1);
-		}
-		for (var l = 0, step = this.editor.zoom / 10; l <= width; l += step)
-		{
-			context.fillRect(l, 0, 1, height);
-		}
+		this.timegrid.style.left = AnimationClipTrack.PADDING + "px";
+		this.timegrid.style.top = AnimationClipTrack.RULER_HEIGHT + "px";
+		content.element.appendChild(this.timegrid);
 
 		var mouse = 0, initial = 0;
 
 		// Seekbar
 		this.seek = document.createElement("div");
-		this.seek.style.position = "absolute";
-		this.seek.style.backgroundColor = "var(--color-light)";
-		this.seek.style.zIndex = "100";
-		this.seek.style.top = "0px";
-		this.seek.style.left = "0px";
-		this.seek.style.width = "4px";
-		this.seek.style.height = "100%";
-		this.seek.style.overflow = "hidden";
-		this.seek.style.cursor = "e-resize";
+		this.seek.className = "animation-playhead";
+		this.seek.style.left = AnimationClipTrack.PADDING + "px";
 		this.seek.onmousedown = function(event)
 		{
-			initial = self.editor.mixer._actions[0].time;
+			initial = self.editor.mixer._actions[self.editor.animations.indexOf(self)].time;
 			mouse = event.clientX;
 
 			self.manager.create();
 		};
-		this.timeline.appendChild(this.seek);
+		content.element.appendChild(this.seek);
 
 		// Seekbar manager
 		this.manager = new EventManager();
@@ -122,16 +142,48 @@ class AnimationClipTrack
 		// Tracks
 		for (var j = 0; j < tracks.length; j++)
 		{
-			var track = new AnimationTrack(this.timeline, this.editor, tracks[j]);
-			track.position.set(0, j * 30);
-			track.size.set(width, 30);
+			var track = new AnimationTrack(content, this.editor, tracks[j]);
+			track.position.set(AnimationClipTrack.PADDING, AnimationClipTrack.RULER_HEIGHT + j * AnimationTrack.HEIGHT);
+			track.size.set(width, AnimationTrack.HEIGHT);
 			track.updateInterface();
 
 			var button = new AnimationTrackButton(this.editor.info, this.editor, animation, tracks[j], track);
-			button.position.set(0, j * 30);
-			button.size.set(0, 30);
+			button.size.set(0, AnimationTrack.HEIGHT);
 			button.updateInterface();
 		}
+
+		var spacer = document.createElement("div");
+		spacer.className = "animation-clip-spacer";
+		spacer.style.height = AnimationClipTrack.SCROLLBAR_HEIGHT + "px";
+		this.editor.info.element.appendChild(spacer);
 	}
 }
+
+/**
+ * Height of the time ruler, in pixels.
+ *
+ * @attribute RULER_HEIGHT
+ * @type {number}
+ * @static
+ */
+AnimationClipTrack.RULER_HEIGHT = 26;
+
+/**
+ * Space around the first and last keyframes, in pixels.
+ *
+ * @attribute PADDING
+ * @type {number}
+ * @static
+ */
+AnimationClipTrack.PADDING = 12;
+
+/**
+ * Reserved height for each clip's horizontal scrollbar, in pixels.
+ *
+ * @attribute SCROLLBAR_HEIGHT
+ * @type {number}
+ * @static
+ */
+AnimationClipTrack.SCROLLBAR_HEIGHT = 10;
+
 export {AnimationClipTrack};

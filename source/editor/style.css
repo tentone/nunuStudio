@@ -118,6 +118,429 @@
 	background: var(--bar-color);
 }
 
+.animation-editor
+{
+	background: var(--panel-color);
+	color: var(--font-main-color);
+}
+
+.animation-toolbar
+{
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	height: 42px;
+	box-sizing: border-box;
+	padding: 6px 12px;
+	border-bottom: 1px solid var(--box-color);
+	background: var(--bar-color);
+	overflow-x: auto !important;
+}
+
+.animation-toolbar > *,
+.animation-clip-options > *
+{
+	position: relative !important;
+	top: auto !important;
+	left: auto !important;
+	right: auto !important;
+	flex-shrink: 0;
+}
+
+.animation-toolbar [role="button"]
+{
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 1px var(--box-color);
+}
+
+.animation-toolbar [role="button"] span
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.animation-toolbar [role="button"] span::before
+{
+	content: "";
+	display: inline-block;
+	box-sizing: border-box;
+	width: 10px;
+	height: 10px;
+}
+
+.animation-add span::before
+{
+	background: currentColor;
+	clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
+}
+
+.animation-play span::before
+{
+	border-left: 9px solid currentColor;
+	border-top: 5px solid transparent;
+	border-bottom: 5px solid transparent;
+}
+
+.animation-play.playing
+{
+	box-shadow: inset 0 0 0 1px var(--color-graph);
+}
+
+.animation-play.playing span::before
+{
+	border: 0;
+	background: linear-gradient(to right, currentColor 35%, transparent 35%, transparent 65%, currentColor 65%);
+}
+
+.animation-stop span::before
+{
+	background: currentColor;
+	border-radius: 1px;
+}
+
+.animation-zoom-label
+{
+	margin-left: auto;
+	padding-left: 16px;
+	color: var(--color-graph);
+}
+
+.animation-zoom
+{
+	margin: 0 4px;
+}
+
+.animation-zoom > div
+{
+	border-radius: 6px;
+	background: var(--box-color) !important;
+}
+
+.animation-zoom > div > div:first-child
+{
+	background: var(--color-graph) !important;
+	border-radius: 6px;
+}
+
+.animation-zoom > div > div:last-child
+{
+	border-radius: 6px;
+	transform: translateX(-3px);
+}
+
+.animation-info,
+.animation-divider,
+.animation-track-heading,
+.animation-ruler,
+.animation-clip-spacer
+{
+	background: var(--bar-color);
+}
+
+.animation-divider
+{
+	box-sizing: border-box;
+	border-left: 1px solid var(--box-color);
+	border-right: 1px solid var(--box-color);
+	z-index: 2;
+}
+
+.animation-divider:hover
+{
+	background: var(--color-graph);
+}
+
+.animation-tracks
+{
+	container-type: inline-size;
+}
+
+.animation-clip-button,
+.animation-clip-options
+{
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--box-color);
+	background: var(--bar-color);
+}
+
+.animation-clip-name,
+.animation-track-name
+{
+	position: absolute;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.animation-clip-name
+{
+	left: 12px;
+	right: 12px;
+	top: 0;
+	line-height: 38px;
+	font-weight: bold;
+}
+
+.animation-clip-options
+{
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px;
+	overflow-x: auto !important;
+}
+
+.animation-clip-label
+{
+	width: auto !important;
+	color: var(--color-graph);
+}
+
+.animation-clip-label:not(:first-child)
+{
+	margin-left: 8px;
+}
+
+.animation-clip-options input
+{
+	height: 24px !important;
+	font-variant-numeric: tabular-nums;
+}
+
+.animation-track-heading
+{
+	box-sizing: border-box;
+	padding: 0 12px;
+	line-height: 26px;
+	font-size: 10px;
+	color: var(--color-graph);
+	border-bottom: 1px solid var(--box-color);
+}
+
+.animation-track-button
+{
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--box-color);
+}
+
+.animation-clip-button:hover,
+.animation-track-button:hover
+{
+	background: var(--button-over-color);
+}
+
+.animation-track-name
+{
+	left: 34px;
+	right: 124px;
+	line-height: 32px;
+}
+
+.animation-add-keyframe
+{
+	position: absolute;
+	top: 5px;
+	right: 6px;
+	width: 22px;
+	height: 22px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--color-light);
+	cursor: pointer;
+}
+
+.animation-add-keyframe::before
+{
+	content: "+";
+	font-size: 18px;
+	line-height: 18px;
+}
+
+.animation-add-keyframe:hover
+{
+	background: var(--box-color);
+}
+
+.animation-clip-content
+{
+	position: relative;
+	min-width: 100%;
+}
+
+.animation-ruler
+{
+	position: absolute;
+	width: 100%;
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--box-color);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-graph);
+}
+
+.animation-ruler span
+{
+	position: absolute;
+	top: 0;
+	padding: 4px 0 0 4px;
+	height: 100%;
+	box-sizing: border-box;
+	border-left: 1px solid var(--box-color);
+	white-space: nowrap;
+}
+
+.animation-timegrid
+{
+	position: absolute;
+	pointer-events: none;
+	background-image: linear-gradient(to bottom, var(--box-color) 1px, transparent 1px), linear-gradient(to right, var(--box-color) 1px, transparent 1px), linear-gradient(to right, var(--bar-color) 1px, transparent 1px);
+	background-size: 100% var(--timeline-row-height), var(--timeline-major-step) 100%, var(--timeline-minor-step) 100%;
+}
+
+.animation-track
+{
+	overflow: visible !important;
+}
+
+.animation-track:hover
+{
+	background: var(--color-black-alpha-20);
+}
+
+.animation-keyframe::after
+{
+	content: "";
+	position: absolute;
+	left: 3px;
+	top: 11px;
+	width: 10px;
+	height: 10px;
+	box-sizing: border-box;
+	border: 1px solid var(--color-graph);
+	border-radius: 1px;
+	background: var(--track-color);
+	transform: rotate(45deg);
+}
+
+.animation-keyframe:hover::after
+{
+	border-color: var(--color-light);
+	box-shadow: 0 0 0 2px var(--color-black-alpha-20);
+	transform: rotate(45deg) scale(1.2);
+}
+
+.animation-playhead
+{
+	position: absolute;
+	top: 0;
+	width: 12px;
+	height: 100%;
+	transform: translateX(-6px);
+	color: var(--color-light);
+	z-index: 1;
+	pointer-events: none;
+}
+
+.animation-playhead::before
+{
+	content: "";
+	position: absolute;
+	top: 17px;
+	border-left: 6px solid transparent;
+	border-right: 6px solid transparent;
+	border-top: 8px solid currentColor;
+	cursor: e-resize;
+	pointer-events: auto;
+}
+
+.animation-playhead::after
+{
+	content: "";
+	position: absolute;
+	top: 25px;
+	bottom: 0;
+	left: 6px;
+	width: 1px;
+	background: currentColor;
+}
+
+.animation-empty span
+{
+	max-width: 280px;
+	padding: 18px;
+	line-height: 1.6;
+	color: var(--color-graph);
+}
+
+.animation-empty span::before
+{
+	content: "◇";
+	display: block;
+	margin-bottom: 8px;
+	font-size: 28px;
+}
+
+.animation-editor :focus-visible
+{
+	outline: 1px solid var(--color-light) !important;
+	outline-offset: -1px;
+}
+
+.animation-clip-timeline::-webkit-scrollbar
+{
+	height: 10px;
+	background: var(--bar-color);
+}
+
+.animation-clip-timeline::-webkit-scrollbar-thumb
+{
+	background: var(--button-over-color);
+	box-shadow: none;
+}
+
+.animation-toolbar::-webkit-scrollbar,
+.animation-clip-options::-webkit-scrollbar
+{
+	height: 4px;
+	background: var(--bar-color);
+}
+
+.animation-toolbar::-webkit-scrollbar-thumb,
+.animation-clip-options::-webkit-scrollbar-thumb
+{
+	background: var(--box-color);
+	box-shadow: none;
+}
+
+@container (max-width: 480px)
+{
+	.animation-clip-options
+	{
+		gap: 6px;
+		padding: 0 8px;
+	}
+
+	.animation-clip-label:first-child,
+	.animation-clip-label:nth-child(5)
+	{
+		display: none !important;
+	}
+
+	.animation-clip-label:not(:first-child)
+	{
+		margin-left: 4px;
+	}
+
+	.animation-clip-options input
+	{
+		width: 50px !important;
+	}
+}
+
 .activity-bar
 {
 	position: fixed !important;

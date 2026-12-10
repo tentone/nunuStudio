@@ -1,12 +1,12 @@
 import {InterpolateLinear, InterpolateSmooth, InterpolateDiscrete} from "three";
 import {Locale} from "../../../locale/LocaleManager.js";
-import {Global} from "../../../Global.js";
 import {Editor} from "../../../Editor.js";
 import {DropdownList} from "../../../components/input/DropdownList.js";
 import {ColorChooser} from "../../../components/input/ColorChooser.js";
 import {ContextMenu} from "../../../components/dropdown/ContextMenu.js";
 import {DocumentBody} from "../../../components/DocumentBody.js";
 import {Component} from "../../../components/Component.js";
+import {AnimationTrack} from "./AnimationTrack.js";
 
 /**
  * Button displyed on the left side that shows the attribute track being edited.
@@ -19,11 +19,11 @@ class AnimationTrackButton extends Component
 	constructor(parent, editor, animation, track, trackTimeline) 
 	{
 		super(parent, "div");
+		this.addClass("animation-track-button");
 
 		this.element.style.position = "relative";
-		this.element.style.backgroundColor = "var(--bar-color)";
 		this.element.style.width = "100%";
-		this.element.style.height = "30px";
+		this.element.style.height = AnimationTrack.HEIGHT + "px";
 
 		this.editor = editor;
 		this.animation = animation;
@@ -31,16 +31,6 @@ class AnimationTrackButton extends Component
 		this.trackTimeline = trackTimeline;
 
 		var self = this;
-
-		this.element.onmouseenter = function()
-		{
-			this.style.backgroundColor = "var(--button-over-color)";
-		};
-
-		this.element.onmouseleave = function()
-		{
-			this.style.backgroundColor = "var(--bar-color)";
-		};
 
 		this.element.oncontextmenu = function(event)
 		{
@@ -126,23 +116,14 @@ class AnimationTrackButton extends Component
 		};
 
 		this.name = document.createElement("div");
-		this.name.style.position = "absolute";
-		this.name.style.textOverflow = "ellipsis";
-		this.name.style.whiteSpace = "nowrap";
-		this.name.style.overflow = "hidden";
-		this.name.style.top = "25%";
-		this.name.style.width = "100%";
-		this.name.style.pointerEvents = "none";
+		this.name.className = "animation-track-name";
 		this.element.appendChild(this.name);
 
-		var keyframe = document.createElement("img");
-		keyframe.style.position = "absolute";
-		keyframe.style.right = "4px";
-		keyframe.style.top = "7px";
-		keyframe.style.width = "12px";
-		keyframe.style.height = "12px";
-		keyframe.style.cursor = "pointer";
-		keyframe.src = Global.FILE_PATH + "icons/misc/add.png";
+		var keyframe = document.createElement("button");
+		keyframe.className = "animation-add-keyframe";
+		keyframe.type = "button";
+		keyframe.title = Locale.addKeyframe;
+		keyframe.setAttribute("aria-label", Locale.addKeyframe);
 		keyframe.onclick = function()
 		{
 			self.editor.addKeyFrame(self.track, self.editor.object);
@@ -152,8 +133,9 @@ class AnimationTrackButton extends Component
 		this.element.appendChild(keyframe);
 
 		this.interpolation = new DropdownList(this);
-		this.interpolation.size.set(30, 18);
-		this.interpolation.position.set(22, 5);
+		this.interpolation.size.set(82, 22);
+		this.interpolation.position.set(34, 5);
+		this.interpolation.select.setAttribute("aria-label", Locale.interpolation);
 		this.interpolation.updatePosition(Component.TOP_RIGHT);
 		this.interpolation.updateSize();
 		this.interpolation.addValue(Locale.linear, InterpolateLinear);
@@ -166,9 +148,11 @@ class AnimationTrackButton extends Component
 		});
 
 		this.color = new ColorChooser(this);
-		this.color.size.set(20, 18);
-		this.color.position.set(57, 5);
-		this.color.updatePosition(Component.TOP_RIGHT);
+		this.color.size.set(14, 14);
+		this.color.position.set(10, 9);
+		this.color.element.title = Locale.color;
+		this.color.element.setAttribute("aria-label", Locale.color);
+		this.color.updatePosition();
 		this.color.updateSize();
 		this.color.setOnChange(function()
 		{
@@ -181,7 +165,8 @@ class AnimationTrackButton extends Component
 
 	updateTrack() 
 	{
-		this.name.appendChild(document.createTextNode(this.track.name));
+		this.name.textContent = this.track.name;
+		this.name.title = this.track.name;
 		this.color.setValueString(this.track.color);
 		this.interpolation.setValue(this.track.getInterpolation());
 	}

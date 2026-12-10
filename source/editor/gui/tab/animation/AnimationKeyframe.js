@@ -17,10 +17,12 @@ class AnimationKeyframe extends Component
 	constructor(parent, editor, trackEditor, track, index) 
 	{
 		super(parent, "div");
+		this.addClass("animation-keyframe");
 
 		this.element.style.overflow = "visible";
 		this.element.style.cursor = "pointer";
-		this.element.style.backgroundColor = track.color;
+		this.element.style.setProperty("--track-color", track.color);
+		this.element.title = track.name + " · " + Number(track.times[index].toFixed(3)) + " s";
 
 		this.trackEditor = trackEditor;
 		this.editor = editor;

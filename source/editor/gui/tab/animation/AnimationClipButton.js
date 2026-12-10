@@ -20,10 +20,11 @@ class AnimationClipButton extends Component
 	constructor(parent, editor, animation) 
 	{
 		super(parent, "div");
+		this.addClass("animation-clip-button");
 
 		this.element.style.position = "relative";
 		this.element.style.width = "100%";
-		this.element.style.height = "30px";
+		this.element.style.height = "38px";
 
 		this.editor = editor;
 		this.animation = animation;
@@ -141,23 +142,8 @@ class AnimationClipButton extends Component
 			context.updateInterface();
 		};
 
-		this.element.onmouseenter = function()
-		{
-			this.style.backgroundColor = "var(--button-over-color)";
-		};
-
-		this.element.onmouseleave = function()
-		{
-			this.style.backgroundColor = "var(--bar-color)";
-		};
-	
 		this.name = document.createElement("div");
-		this.name.style.position = "absolute";
-		this.name.style.textOverflow = "ellipsis";
-		this.name.style.whiteSpace = "nowrap";
-		this.name.style.overflow = "hidden";
-		this.name.style.top = "25%";
-		this.name.style.pointerEvents = "none";
+		this.name.className = "animation-clip-name";
 		this.element.appendChild(this.name);
 
 		this.updateAnimation();
@@ -165,7 +151,8 @@ class AnimationClipButton extends Component
 
 	updateAnimation() 
 	{
-		this.name.appendChild(document.createTextNode(this.animation.name));
+		this.name.textContent = this.animation.name;
+		this.element.title = this.animation.name;
 	}
 
 	updateInterface() {}
